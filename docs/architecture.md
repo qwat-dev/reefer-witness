@@ -111,4 +111,6 @@ The Amplify part was built with Claude Code and the `aws-amplify` skill from the
 
 ## Quality checks
 
-`npm run check` runs the type checker, the tests and the production build. GitHub Actions repeats it on every push and confirms that the sample cases match their generator.
+`npm run check` runs the type checker, the tests and the production build. Amplify runs it before publishing, so a failing test stops a deployment. GitHub Actions repeats it on every push and confirms that the sample cases match their generator.
+
+The `main` branch is protected: it cannot be deleted or rewritten, and it only accepts commits that already passed the checks and the code analysis on another branch.
