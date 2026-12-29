@@ -192,6 +192,13 @@ export async function revokeShare(id: string): Promise<void> {
   check(error);
 }
 
+/** Who a link is for, told only to its owner: the table shows nothing to anyone else. */
+export async function recipientOf(token: string): Promise<string | null> {
+  const { data, error } = await (await backend()).from('case_shares').select('recipient').eq('token', token);
+  check(error);
+  return ((data ?? []) as unknown as Pick<Share, 'recipient'>[])[0]?.recipient ?? null;
+}
+
 /** Null when the link has expired, was disabled or belongs to another address. */
 export async function openShared(token: string): Promise<SharedCase | null> {
   const { data, error } = await (await backend()).rpc('shared_case', { share_token: token });

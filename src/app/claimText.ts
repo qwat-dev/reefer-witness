@@ -90,6 +90,7 @@ interface ClaimTexts {
   sharedTitle: (name: string) => string;
   sharedIntro: string;
   sharedGone: (email: string) => string;
+  ownLink: (email: string) => string;
   locked: string;
   sendPin: string;
   pinSent: (email: string) => string;
@@ -201,6 +202,7 @@ const en: ClaimTexts = {
   sharedTitle: (n) => `Sealed evidence: ${n}`,
   sharedIntro: 'You received a read-only copy. It shows the records as they were sealed, without the sender’s own assessment.',
   sharedGone: (e) => `This link does not open with ${e}. It may be for another address, or it expired or was disabled.`,
+  ownLink: (e) => `It opened without a PIN because you are signed in as its owner. ${e} will need the PIN sent to that address.`,
   locked: 'This case is protected. Enter the email address that the sender shared it with, and you will receive a PIN.',
   sendPin: 'Send me the PIN',
   pinSent: (e) => `We sent a six-digit PIN to ${e}. It works for ten minutes. Check your spam folder too.`,
@@ -312,6 +314,7 @@ const es: ClaimTexts = {
   sharedTitle: (n) => `Evidencia sellada: ${n}`,
   sharedIntro: 'Recibiste una copia de solo lectura. Muestra los registros tal como se sellaron, sin la evaluación propia de quien los envía.',
   sharedGone: (e) => `Este enlace no se abre con ${e}. Puede ser para otro correo, haber vencido o estar desactivado.`,
+  ownLink: (e) => `Se abrió sin PIN porque iniciaste sesión como dueño del caso. A ${e} sí se le pedirá el PIN que llega a ese correo.`,
   locked: 'Este caso está protegido. Escribe el correo con el que te lo compartieron y recibirás un PIN.',
   sendPin: 'Enviarme el PIN',
   pinSent: (e) => `Enviamos un PIN de seis dígitos a ${e}. Sirve durante diez minutos. Revisa también el correo no deseado.`,

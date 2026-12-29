@@ -85,7 +85,7 @@ Enter what the cargo should have sold for, what it sold for, and the figures tha
 
 1. Sign in or create an account. A new account is activated with a six-digit code sent to your email. Then choose **Save and seal**. The database stores the files, computes their SHA-256 fingerprints and sets the date.
 2. A sealed case can be opened again or deleted, never edited. An account holds up to 20. With two or more, you can search them by text or by alert.
-3. **Create a link** lets one person see the evidence. Write their email, create the link and send it to them yourself. When they open it, the app sends a six-digit PIN to that address, and only that PIN opens the case. They need no password. The link lasts 90 days and you can disable it before then. To give it to someone else, disable it and create another.
+3. **Create a link** lets one person see the evidence. Write their email, create the link and send it to them yourself. When they open it, the app sends a six-digit PIN to that address, and only that PIN opens the case. They need no password. If you open your own link while signed in, it opens without a PIN and a note says so. The link lasts 90 days and you can disable it before then. To give it to someone else, disable it and create another.
 
 The shared page shows the files, dates, references and document details, including the contract number. It leaves out your email, your alerts, your weak points and the amounts, but anyone with the files can analyze them. The person who opens it can also check that a file they received separately is identical to the sealed one.
 

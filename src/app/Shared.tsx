@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { CodeField } from './Account.tsx';
-import { BackendError, createShare, currentUser, openShared, revokeShare, sendPin, shareOf, signInWithPin, signOut } from './backend.ts';
+import { BackendError, createShare, currentUser, openShared, recipientOf, revokeShare, sendPin, shareOf, signInWithPin, signOut } from './backend.ts';
 import type { BackendProblem, Share, SharedCase, User } from './backend.ts';
 import type { DemoCase } from './cases.ts';
 import { claimTexts } from './claimText.ts';
@@ -92,14 +92,16 @@ interface Opened {
   row: SharedCase;
   shipment: DemoCase;
   intact: boolean;
+  /** Set only when the owner opens their own link. */
+  recipient: string | null;
 }
 
 async function open(token: string): Promise<Opened | null> {
-  const row = await openShared(token);
+  const [row, recipient] = await Promise.all([openShared(token), recipientOf(token)]);
   if (!row) return null;
   const same = async (text: string | null, print: string | null) => (text === null ? print === null : (await sha256Hex(new TextEncoder().encode(text))) === print);
   const intact = (await same(row.cargo_csv, row.cargo_sha256)) && (await same(row.container_csv, row.container_sha256));
-  return { row, shipment: buildOwnCase(row.details, row.cargo_csv, row.container_csv), intact };
+  return { row, shipment: buildOwnCase(row.details, row.cargo_csv, row.container_csv), intact, recipient };
 }
 
 /** Asks for the address, then for the PIN sent to it. */
@@ -181,7 +183,7 @@ export function Shared({ token, lang }: { token: string; lang: Lang }) {
     );
   }
 
-  const { row, shipment, intact } = opened;
+  const { row, shipment, intact, recipient } = opened;
   const prints = [row.cargo_sha256, row.container_sha256];
   async function compare(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -191,6 +193,7 @@ export function Shared({ token, lang }: { token: string; lang: Lang }) {
   const t = ownCaseTexts(texts[lang], lang, shipment);
   return (
     <>
+      {recipient && <p className="owner-note" role="note">{c.ownLink(recipient)}</p>}
       <ShipmentView shipment={shipment} sample={false} side="exporter" onSide={() => {}} t={t} o={o} f={f} shared={{ title: c.sharedTitle(row.name), intro: c.sharedIntro }}>
         <section className="seal">
           <div>
