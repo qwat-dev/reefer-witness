@@ -11,9 +11,11 @@ import type { Group, ProductId } from './products.ts';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-/** Hours: plant 24, port 36, the sea voyage, then 24 in the buyer's warehouse. */
+/** Hours: plant 12, road to the port 12, port 36, the sea voyage, port of destination 36, then 24 in the buyer's warehouse. */
+const ROAD = 12;
 const HANDOVER = 24;
 const SAIL = 60;
+const ARRIVAL_PORT = 36;
 
 export const CLEAN_PER_PRODUCT = 10;
 export const ALERTS_PER_PRODUCT = 3;
@@ -88,16 +90,18 @@ export function record(trip: Trip) {
     containerCsv: `${container.join('\n')}\n`,
     plannedDelivery: at(plannedHours(trip)),
     legs: [
-      { id: 'packhouse', name: 'Plant', custodian: 'shipper' as const, start: at(0), end: at(HANDOVER) },
+      { id: 'packhouse', name: 'Plant', custodian: 'shipper' as const, start: at(0), end: at(ROAD) },
+      { id: 'transit', name: `Road to ${trip.from}`, custodian: 'shipper' as const, start: at(ROAD), end: at(HANDOVER) },
       { id: 'port', name: `Port of ${trip.from}`, custodian: 'carrier' as const, start: at(HANDOVER), end: at(SAIL) },
-      { id: 'sea', name: 'Sea voyage', custodian: 'carrier' as const, start: at(SAIL), end: at(delivery) },
+      { id: 'sea', name: 'Sea voyage', custodian: 'carrier' as const, start: at(SAIL), end: at(delivery - ARRIVAL_PORT) },
+      { id: 'arrival', name: `Port of ${trip.to}`, custodian: 'carrier' as const, start: at(delivery - ARRIVAL_PORT), end: at(delivery) },
       { id: 'destination', name: `${trip.to} warehouse`, custodian: 'consignee' as const, start: at(delivery), end: at(delivery + 24) },
     ],
     thresholds: { ...limits, minExcursionMin: 120, maxGapMin: 90 },
     milestones: [
       { id: 'gateIn' as const, t: trip.start + HANDOVER * HOUR },
       { id: 'loaded' as const, t: trip.start + SAIL * HOUR },
-      { id: 'discharged' as const, t: trip.start + (delivery - 30) * HOUR },
+      { id: 'discharged' as const, t: trip.start + (delivery - ARRIVAL_PORT) * HOUR },
       { id: 'gateOut' as const, t: trip.start + delivery * HOUR },
     ],
   };

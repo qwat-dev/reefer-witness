@@ -12,6 +12,13 @@
       "name": "Plant",
       "custodian": "shipper",
       "start": "2026-11-20T08:00:00.000Z",
+      "end": "2026-11-20T20:00:00.000Z"
+    },
+    {
+      "id": "transit",
+      "name": "Road to San Antonio",
+      "custodian": "shipper",
+      "start": "2026-11-20T20:00:00.000Z",
       "end": "2026-11-21T08:00:00.000Z"
     },
     {
@@ -26,6 +33,13 @@
       "name": "Sea voyage",
       "custodian": "carrier",
       "start": "2026-11-22T20:00:00.000Z",
+      "end": "2027-01-02T08:00:00.000Z"
+    },
+    {
+      "id": "arrival",
+      "name": "Port of Busan",
+      "custodian": "carrier",
+      "start": "2027-01-02T08:00:00.000Z",
       "end": "2027-01-03T20:00:00.000Z"
     },
     {

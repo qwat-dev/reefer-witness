@@ -93,9 +93,9 @@ export interface Texts {
 }
 
 const en: Texts = {
-  legs: { packhouse: 'Plant', port: 'Port of origin', sea: 'Sea voyage', destination: 'Destination' },
-  legShort: { port: 'Port', sea: 'Sea' },
-  legWhere: { packhouse: 'at the plant', port: 'at the port', sea: 'at sea', destination: 'at destination' },
+  legs: { packhouse: 'Plant', transit: 'Transit to port', port: 'Port of origin', sea: 'Sea voyage', arrival: 'Port of destination', destination: 'Destination' },
+  legShort: { transit: 'Transit', port: 'Port', sea: 'Sea', arrival: 'Port' },
+  legWhere: { packhouse: 'at the plant', transit: 'on the way to the port', port: 'at the port', sea: 'at sea', arrival: 'at the port of destination', destination: 'at destination' },
   custodian: { shipper: 'Exporter', carrier: 'Carrier', consignee: 'Buyer' },
   headline: {
     exporter: {
@@ -252,9 +252,9 @@ const en: Texts = {
 };
 
 const es: Texts = {
-  legs: { packhouse: 'Planta', port: 'Puerto de origen', sea: 'Viaje por mar', destination: 'Destino' },
-  legShort: { port: 'Puerto', sea: 'Mar' },
-  legWhere: { packhouse: 'en la planta', port: 'en el puerto', sea: 'en altamar', destination: 'en destino' },
+  legs: { packhouse: 'Planta', transit: 'Tránsito al puerto', port: 'Puerto de origen', sea: 'Viaje por mar', arrival: 'Puerto de destino', destination: 'Destino' },
+  legShort: { transit: 'Tránsito', port: 'Puerto', sea: 'Mar', arrival: 'Puerto' },
+  legWhere: { packhouse: 'en la planta', transit: 'camino al puerto', port: 'en el puerto', sea: 'en altamar', arrival: 'en el puerto de destino', destination: 'en destino' },
   custodian: { shipper: 'Exportador', carrier: 'Naviera', consignee: 'Comprador' },
   headline: {
     exporter: {
@@ -420,7 +420,7 @@ export function tripTexts(t: Texts, lang: Lang, { cargo, route: { from, to } }: 
   const route = [name, way].filter(Boolean).join(name && way ? (spanish ? ', ' : ' ') : '');
   return {
     ...t,
-    legs: { ...t.legs, ...(from && { port: spanish ? `Puerto ${from}` : `Port of ${from}` }), ...(to && { destination: to }) },
+    legs: { ...t.legs, ...(from && { port: spanish ? `Puerto ${from}` : `Port of ${from}` }), ...(to && { arrival: spanish ? `Puerto ${to}` : `Port of ${to}`, destination: to }) },
     route: route && `${route[0]!.toUpperCase()}${route.slice(1)}.`,
   };
 }

@@ -33,7 +33,7 @@ Four of the samples tell a story step by step:
 - The **red** line is the recorder that travelled with the cargo. The **blue** line is the return air of the container unit and the **green** one its supply air. The shaded band is the allowed range and the dashed line is the set point.
 - The faint blue peaks, with a mark at the bottom, are **defrost cycles**: short, regular rises of the return air. They are drawn apart, never removed.
 - The figures above the chart are the time out of range, the degree-hours over the limit, the highest temperature and the total time without readings.
-- In the samples, the marks above the bar show gate-in, loading, discharge and gate-out. The form does not ask for those dates, so your own cases show only the custody bar.
+- In the samples, the bar also separates the road to the port and the port of destination, and the marks above it show gate-in, loading, discharge and gate-out. The form does not ask for those dates, so your own cases show four stages: plant, port of origin, sea voyage and destination.
 - The bar above the chart shows who held the cargo at each stage.
 - Each numbered argument points to its evidence. Select it to zoom in.
 - **Read the evidence as** switches between the exporter's side (what to collect) and the carrier's side (what a technical audit observes).

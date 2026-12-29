@@ -228,6 +228,8 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
             <defs>
               <clipPath id={`${id}plot`}>
                 <rect x={M.left} y={0} width={plot.w} height={height} />
+                {/* Names above the bar may start over the scale. */}
+                <rect x={0} y={0} width={M.left} height={up} />
               </clipPath>
               <pattern id={`${id}hatch`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <line x1="0" y1="0" x2="0" y2="7" className="hatch" />
@@ -277,7 +279,7 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
                   />
                 );
               })}
-              {legs.slice(1).map((l) => (
+              {legs.slice(1).filter((l) => l.id !== 'transit').map((l) => (
                 <line key={l.id} x1={x(l.start)} x2={x(l.start)} y1={top - 34} y2={top + plot.h} className="handover" />
               ))}
               {plannedX !== null && (
@@ -315,6 +317,8 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
                         {fitting}
                       </text>
                     )}
+                    {/* The road takes hours in a trip of weeks: its name goes beside the bar. */}
+                    {!fitting && l.id === 'transit' && up > 0 && <text x={x1 - 5} y={27} textAnchor="end" className="move-name">{t.legShort[l.id]}</text>}
                   </g>
                 );
               })}
