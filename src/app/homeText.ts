@@ -60,6 +60,7 @@ interface HomeTexts {
   endBody: string;
   create: string;
   small: string;
+  builtWith: string;
   loginTitle: string;
   loginBody: string;
   signupBody: string;
@@ -145,6 +146,7 @@ const en: HomeTexts = {
   endBody: 'Start with its temperature file. Create an account only when you want to save and seal the case.',
   create: 'Create an account',
   small: 'Reefer Witness organizes evidence and prepares drafts under Chilean law. It does not prove what caused the damage and is not legal advice.',
+  builtWith: 'Built with AWS Amplify.',
   loginTitle: 'Your containers and cases',
   loginBody: 'Sign in to open your sealed cases, search them by alert and share them.',
   signupBody: 'Create an account to save and seal your cases, search them by alert and share them.',
@@ -230,6 +232,7 @@ const es: HomeTexts = {
   endBody: 'Empieza con su archivo de temperatura. Crea una cuenta solo cuando quieras guardar y sellar el caso.',
   create: 'Crear una cuenta',
   small: 'Reefer Witness ordena evidencia y prepara borradores según la ley chilena. No prueba qué causó el daño ni es asesoría legal.',
+  builtWith: 'Desarrollada con AWS Amplify.',
   loginTitle: 'Tus contenedores y casos',
   loginBody: 'Ingresa para abrir tus casos sellados, buscarlos por alerta y compartirlos.',
   signupBody: 'Crea una cuenta para guardar y sellar tus casos, buscarlos por alerta y compartirlos.',

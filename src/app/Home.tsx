@@ -111,7 +111,7 @@ export function Home({ side, onSide, f, Go }: { side: Side; onSide: (side: Side)
           <Go to={SIGNUP} className="outline">{h.create}</Go>
         </div>
       </section>
-      <footer>{h.small}</footer>
+      <footer><p>{h.small}</p><p>{h.builtWith}</p></footer>
     </div>
   );
 }
