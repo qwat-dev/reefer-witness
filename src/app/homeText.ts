@@ -112,13 +112,13 @@ const en: HomeTexts = {
   ],
   stepsTitle: 'From two files to a technical file',
   steps: [
-    { title: 'Upload the records', body: 'The recorder that travelled with the cargo and, if you have it, the container’s log. CSV or Excel, with the dates and documents of the shipment.' },
+    { title: 'Upload the records', body: 'The recorder that travelled with the cargo and, if you have it, the container’s log. .csv or .xlsx, with the dates and documents of the shipment.' },
     { title: 'Review both readings', body: 'See what the records establish, what is still open to question and which documents are missing.' },
     { title: 'Notify, estimate and share', body: 'Complete the notice, compare your loss with the legal limits, and send the sealed evidence with a link that you can disable.' },
   ],
   linkTitle: 'Ready to integrate with your carrier’s API',
   linkBody: 'If your company has contracted container telemetry from the carrier, Reefer Witness can be integrated with that API to receive the readings without uploading the log by hand.',
-  linkNow: 'The connection is set up for each client, with the access that the carrier gives you. No carrier is connected in this version: meanwhile, upload the log as CSV or Excel.',
+  linkNow: 'The connection is set up for each client, with the access that the carrier gives you. No carrier is connected in this version: meanwhile, upload the log as .csv or .xlsx.',
   linkSee: 'See a trip with simulated messages',
   carriers: [
     { name: 'Maersk', body: 'Captain Peter, in its package with API integration.' },
@@ -199,13 +199,13 @@ const es: HomeTexts = {
   ],
   stepsTitle: 'De dos archivos a un expediente técnico',
   steps: [
-    { title: 'Sube los registros', body: 'El sensor que viajó con la carga y, si lo tienes, el registro del contenedor. En CSV o Excel, junto con las fechas y los documentos del embarque.' },
+    { title: 'Sube los registros', body: 'El sensor que viajó con la carga y, si lo tienes, el registro del contenedor. En .csv o .xlsx, junto con las fechas y los documentos del embarque.' },
     { title: 'Revisa las dos lecturas', body: 'Mira qué acreditan los registros, qué sigue siendo discutible y qué documentos faltan.' },
     { title: 'Avisa, calcula y comparte', body: 'Completa el aviso, compara tu pérdida con los límites legales y envía la evidencia sellada con un enlace que puedes desactivar.' },
   ],
   linkTitle: 'Preparada para integrarse con la API de tu naviera',
   linkBody: 'Si tu empresa tiene contratada la telemetría de los contenedores con la naviera, Reefer Witness se puede integrar a esa API para recibir las lecturas sin subir el registro a mano.',
-  linkNow: 'La conexión se configura para cada cliente, con el acceso que le entrega su naviera. Esta versión no tiene ninguna naviera conectada: mientras tanto, sube el registro en CSV o Excel.',
+  linkNow: 'La conexión se configura para cada cliente, con el acceso que le entrega su naviera. Esta versión no tiene ninguna naviera conectada: mientras tanto, sube el registro en .csv o .xlsx.',
   linkSee: 'Ver un viaje con mensajes simulados',
   carriers: [
     { name: 'Maersk', body: 'Captain Peter, en su paquete con integración por API.' },

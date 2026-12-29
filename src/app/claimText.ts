@@ -204,7 +204,7 @@ const en: ClaimTexts = {
   matches: (n) => `“${n}” is identical to the sealed file`,
   noMatch: 'That file is not identical to any sealed file.',
   availableUntil: (d) => `This link works until ${d}.`,
-  original: (n) => `Original Excel file: ${n}`,
+  original: (n) => `Original .xlsx file: ${n}`,
 };
 
 const es: ClaimTexts = {
@@ -308,7 +308,7 @@ const es: ClaimTexts = {
   matches: (n) => `«${n}» es idéntico al archivo sellado`,
   noMatch: 'Ese archivo no es idéntico a ninguno de los sellados.',
   availableUntil: (d) => `Este enlace funciona hasta el ${d}.`,
-  original: (n) => `Archivo Excel original: ${n}`,
+  original: (n) => `Archivo .xlsx original: ${n}`,
 };
 
 export const claimTexts: Record<Lang, ClaimTexts> = { en, es };

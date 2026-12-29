@@ -129,7 +129,7 @@ const en: OwnTexts = {
   intro: 'Add the recorder’s file and the dates of the trip. The analysis runs in this browser, and nothing is uploaded unless you save the case.',
   sample: 'Fill in with a sample',
   files: 'Files',
-  file: { cargo: 'Cargo recorder (CSV or Excel)', container: 'Container log (CSV or Excel, optional)' },
+  file: { cargo: 'Cargo recorder (.csv or .xlsx)', container: 'Container log (.csv or .xlsx, optional)' },
   fileHelp: { cargo: 'The recorder that travelled with the cargo.', container: 'The download from the container unit. Ask the carrier for it.' },
   noFile: 'Choose a file',
   remove: 'Remove file',
@@ -206,7 +206,7 @@ const en: OwnTexts = {
   analyze: 'Analyze',
   edit: 'Edit the data',
   tooBig: (n) => `“${n}” is larger than 2 MB. Export it with fewer readings.`,
-  notText: (n) => `“${n}” is not a UTF-8 text file or an Excel workbook (.xlsx) with a table of readings. Export it again as “CSV UTF-8”.`,
+  notText: (n) => `“${n}” is not a UTF-8 text file or an .xlsx workbook with a table of readings. Export it again as “CSV UTF-8”.`,
   chooseCargo: 'Choose the cargo recorder file.',
   problem: (p) => {
     switch (p.code) {
@@ -286,7 +286,7 @@ const es: OwnTexts = {
   intro: 'Agrega el archivo del sensor y las fechas del viaje. El análisis se hace en este navegador y nada se sube, a menos que guardes el caso.',
   sample: 'Llenar con un ejemplo',
   files: 'Archivos',
-  file: { cargo: 'Sensor de la carga (CSV o Excel)', container: 'Registro del contenedor (CSV o Excel, opcional)' },
+  file: { cargo: 'Sensor de la carga (.csv o .xlsx)', container: 'Registro del contenedor (.csv o .xlsx, opcional)' },
   fileHelp: { cargo: 'El sensor que viajó con la carga.', container: 'La descarga del equipo del contenedor. Pídesela a la naviera.' },
   noFile: 'Elegir un archivo',
   remove: 'Quitar archivo',
@@ -363,7 +363,7 @@ const es: OwnTexts = {
   analyze: 'Analizar',
   edit: 'Editar los datos',
   tooBig: (n) => `«${n}» pesa más de 2 MB. Expórtalo con menos lecturas.`,
-  notText: (n) => `«${n}» no es un archivo de texto UTF-8 ni un libro de Excel (.xlsx) con una tabla de lecturas. Expórtalo de nuevo como «CSV UTF-8».`,
+  notText: (n) => `«${n}» no es un archivo de texto UTF-8 ni un libro .xlsx con una tabla de lecturas. Expórtalo de nuevo como «CSV UTF-8».`,
   chooseCargo: 'Elige el archivo del sensor de la carga.',
   problem: (p) => {
     switch (p.code) {
