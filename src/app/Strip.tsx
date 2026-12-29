@@ -206,13 +206,14 @@ export function Strip({ shipment, domain, pins, selected, onSelect, t, f }: Prop
                 const w = x1 - x0;
                 if (w <= 0) return null;
                 const label = t.legs[l.id] ?? l.name;
+                const fitting = [label, t.legShort[l.id]].find((name) => name && w > name.length * 6.9 + 10);
                 return (
                   <g key={l.id}>
                     <title>{`${label}: ${t.custodian[l.custodian]}`}</title>
                     <rect x={x0 + 1} y={0} width={Math.max(0, w - 2)} height={28} className={`leg ${l.custodian}`} />
-                    {w > label.length * 6.9 + 10 && (
+                    {fitting && (
                       <text x={x0 + w / 2} y={18.5} textAnchor="middle" className={`leg-name ${l.custodian}`}>
-                        {label}
+                        {fitting}
                       </text>
                     )}
                   </g>

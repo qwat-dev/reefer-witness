@@ -12,6 +12,8 @@ interface FindingText {
 export interface Texts {
   caseTitles: Record<string, string>;
   legs: Record<string, string>;
+  /** Used on the chart when the full name does not fit. */
+  legShort: Record<string, string>;
   legWhere: Record<string, string>;
   custodian: Record<Custodian, string>;
   headline: Record<Side, Record<Verdict, (where: string) => string>>;
@@ -56,6 +58,7 @@ const en: Texts = {
     '03-sensors-disagree': 'Sensors disagree at the port',
   },
   legs: { packhouse: 'Packhouse', port: 'Port of loading', sea: 'Sea voyage', destination: 'Destination' },
+  legShort: { port: 'Port', sea: 'Sea' },
   legWhere: { packhouse: 'at the packhouse', port: 'at the port', sea: 'at sea', destination: 'at the destination' },
   custodian: { shipper: 'Exporter', carrier: 'Carrier', consignee: 'Buyer' },
   headline: {
@@ -107,7 +110,7 @@ const en: Texts = {
     }),
     CONTAINER_CONTRADICTS_CARGO: (v) => ({
       exporter: { title: 'The container’s log looks normal', body: 'The two sensors measure different places. Collect the recorder’s position, its calibration certificate and the pulp temperatures on arrival.' },
-      carrier: { title: '“Our container worked the whole time”', body: `Your recorder reached ${v.peak}, but the return air stayed in range during those ${v.hours}.` },
+      carrier: { title: '“Our container worked the whole time”', body: `Your recorder reached ${v.peak}, but the return air shows no lasting rise during those ${v.hours}.` },
     }),
     CONTAINER_DATA_MISSING: () => ({
       exporter: { title: 'The container’s log is missing here', body: 'Ask the carrier in writing for the complete download from the container.' },
@@ -146,6 +149,7 @@ const es: Texts = {
     '03-sensors-disagree': 'Sensores en desacuerdo en el puerto',
   },
   legs: { packhouse: 'Packing', port: 'Puerto de carga', sea: 'Viaje por mar', destination: 'Destino' },
+  legShort: { port: 'Puerto', sea: 'Mar' },
   legWhere: { packhouse: 'en el packing', port: 'en el puerto', sea: 'en altamar', destination: 'en destino' },
   custodian: { shipper: 'Exportador', carrier: 'Naviera', consignee: 'Comprador' },
   headline: {
@@ -197,7 +201,7 @@ const es: Texts = {
     }),
     CONTAINER_CONTRADICTS_CARGO: (v) => ({
       exporter: { title: 'El registro del contenedor se ve normal', body: 'Los dos sensores miden lugares distintos. Reúne la ubicación del sensor, su certificado de calibración y las temperaturas de pulpa al llegar.' },
-      carrier: { title: '«Nuestro contenedor funcionó siempre»', body: `Tu sensor llegó a ${v.peak}, pero el aire de retorno siguió en rango durante esas ${v.hours}.` },
+      carrier: { title: '«Nuestro contenedor funcionó siempre»', body: `Tu sensor llegó a ${v.peak}, pero el aire de retorno no muestra un alza sostenida en esas ${v.hours}.` },
     }),
     CONTAINER_DATA_MISSING: () => ({
       exporter: { title: 'Aquí falta el registro del contenedor', body: 'Pide por escrito a la naviera la descarga completa del contenedor.' },
@@ -240,8 +244,8 @@ export function formatters(lang: Lang) {
   const longDay = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
   return {
     number: (n: number) => upToOne.format(n),
-    temp: (c: number) => `${one.format(Math.abs(c) < 0.05 ? 0 : c).replace('-', '−')} °C`,
-    hours: (minutes: number) => `${upToOne.format(minutes / 60)} h`,
+    temp: (c: number) => `${one.format(Math.abs(c) < 0.05 ? 0 : c).replace('-', '−')}\u00a0°C`,
+    hours: (minutes: number) => `${upToOne.format(minutes / 60)}\u00a0h`,
     day: (t: number) => day.format(t),
     moment: (t: number) => moment.format(t),
     longDay: (t: number) => longDay.format(t),
