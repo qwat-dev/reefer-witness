@@ -13,6 +13,8 @@ It works for any food that travels refrigerated or frozen: fruit, vegetables, me
 
 **Live app:** https://reeferwitness.amplify.app (no account needed)
 
+**Video (2:46):** https://youtu.be/zWDTlGW8sNk
+
 ![The analysis of a sample shipment: the cargo recorder and the container's log leave the allowed range at the same time](docs/images/analysis.png)
 
 ## Try it in one minute
