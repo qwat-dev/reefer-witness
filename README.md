@@ -4,7 +4,7 @@ Cross-examines the temperature logs of a refrigerated container before the carri
 
 When fruit arrives damaged, a small exporter has days to gather evidence. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, and lists the weak points of the exporter's own case.
 
-**Status:** analysis engine only. The web app on AWS Amplify comes next.
+**Status:** analysis engine and interface with three sample shipments. Uploading your own files, accounts and the AWS Amplify deployment come next.
 
 ## Run it
 
@@ -12,9 +12,16 @@ Needs Node 22.18 or later.
 
 ```sh
 npm ci
-npm run check   # types and tests
+npm run dev     # opens the app at http://localhost:5173
+npm run check   # types, tests and production build
 npm run cases   # rebuilds the synthetic demo cases
 ```
+
+## The interface
+
+One switch reads the same evidence from both sides. As the exporter, you see what to collect. As the carrier, you see the arguments you will face. Every argument has a number that points to its evidence on the chart.
+
+It works in English and Spanish, by keyboard and on phones, and the address keeps the shipment, side and language so a view can be shared.
 
 ## What the engine does
 

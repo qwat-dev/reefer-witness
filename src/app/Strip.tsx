@@ -1,0 +1,281 @@
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
+import type { Finding, Reading } from '../engine/index.ts';
+import type { DemoCase } from './cases.ts';
+import type { Formatters, Texts } from './text.ts';
+
+export type Domain = readonly [number, number];
+const HOUR = 3_600_000;
+const M = { top: 66, right: 14, bottom: 30, left: 46 };
+
+/** Moves the visible window smoothly, unless the person prefers less motion. */
+function useAnimatedDomain(target: Domain): Domain {
+  const [shown, setShown] = useState(target);
+  const current = useRef(target);
+  useEffect(() => {
+    const from = current.current;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (from[0] === target[0] && from[1] === target[1]) return;
+    let frame = 0;
+    let began: number | null = null;
+    const step = (now: number) => {
+      began ??= now;
+      const k = still ? 1 : Math.min(1, (now - began) / 480);
+      const e = 1 - (1 - k) ** 3;
+      current.current = [from[0] + (target[0] - from[0]) * e, from[1] + (target[1] - from[1]) * e];
+      setShown(current.current);
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target[0], target[1]]);
+  return shown;
+}
+
+function nearest(readings: Reading[], t: number): Reading | undefined {
+  let lo = 0;
+  let hi = readings.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (readings[mid]!.t < t) lo = mid + 1;
+    else hi = mid;
+  }
+  const after = readings[lo];
+  const before = readings[lo - 1];
+  return before && after && t - before.t < after.t - t ? before : after;
+}
+
+export function linePath(readings: Reading[], x: (t: number) => number, y: (c: number) => number, maxGapMs: number): string {
+  let d = '';
+  readings.forEach((r, i) => {
+    const joined = i > 0 && r.t - readings[i - 1]!.t <= maxGapMs;
+    d += `${joined ? 'L' : 'M'}${x(r.t).toFixed(1)} ${y(r.c).toFixed(1)}`;
+  });
+  return d;
+}
+
+function dayTicks([from, to]: Domain, width: number): { ticks: number[]; hourly: boolean } {
+  const room = Math.max(2, Math.floor(width / 92));
+  const step = [6, 12, 24, 48, 72, 96, 120, 168, 240].find((h) => (to - from) / (h * HOUR) <= room) ?? 336;
+  const size = step * HOUR;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(from / size) * size; t <= to; t += size) ticks.push(t);
+  return { ticks, hourly: step < 24 };
+}
+
+interface Props {
+  shipment: DemoCase;
+  domain: Domain;
+  pins: { finding: Finding; number: number; label: string }[];
+  selected: number | null;
+  onSelect: (index: number) => void;
+  t: Texts;
+  f: Formatters;
+}
+
+export function Strip({ shipment, domain, pins, selected, onSelect, t, f }: Props) {
+  const { input, analysis } = shipment;
+  const { thresholds: th, legs } = input;
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [cursor, setCursor] = useState<number | null>(null);
+  const id = useId();
+  const shown = useAnimatedDomain(domain);
+
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth));
+    observer.observe(el);
+    setWidth(el.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => setCursor(null), [shipment]);
+
+  const height = width < 600 ? 340 : 430;
+  const plot = { w: Math.max(0, width - M.left - M.right), h: height - M.top - M.bottom };
+  const [yMin, yMax] = useMemo(() => {
+    const all = [...input.cargo, ...input.container].map((r) => r.c);
+    return [Math.min(-2, Math.floor(Math.min(...all))), Math.ceil(Math.max(...all) + 0.4)];
+  }, [input]);
+  const x = (time: number) => M.left + ((time - shown[0]) / (shown[1] - shown[0])) * plot.w;
+  const y = (c: number) => M.top + ((yMax - c) / (yMax - yMin)) * plot.h;
+  const gapMs = th.maxGapMin * 60_000;
+  const high = th.setpointC + th.toleranceC;
+  const low = th.setpointC - th.toleranceC;
+  const { ticks, hourly } = dayTicks(shown, plot.w);
+
+  const at = cursor === null ? undefined : nearest(input.cargo, cursor);
+  const near = (r: Reading | undefined) => (r && cursor !== null && Math.abs(r.t - cursor) <= gapMs ? r : undefined);
+  const cargoAt = near(at);
+  const containerAt = near(cursor === null ? undefined : nearest(input.container, cursor));
+  const cursorX = cursor === null ? 0 : x(cursor);
+  const cursorLeg = cursor === null ? undefined : legs.find((l) => cursor >= l.start && cursor < l.end) ?? legs.at(-1);
+
+  function point(e: PointerEvent<SVGSVGElement>) {
+    const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    if (px < M.left || px > width - M.right) return setCursor(null);
+    const time = shown[0] + ((px - M.left) / plot.w) * (shown[1] - shown[0]);
+    setCursor(Math.round(time / (HOUR / 2)) * (HOUR / 2));
+  }
+  function key(e: KeyboardEvent) {
+    if (e.key === 'Escape') return setCursor(null);
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const step = (e.shiftKey ? 6 : 1) * (HOUR / 2) * (e.key === 'ArrowLeft' ? -1 : 1);
+    const from = cursor ?? (domain[0] + domain[1]) / 2;
+    setCursor(Math.min(domain[1], Math.max(domain[0], Math.round((from + step) / (HOUR / 2)) * (HOUR / 2))));
+  }
+
+  const active = pins.find((p) => p.number === selected)?.finding;
+  const summary = analysis.cargoExcursions.map((e) => `${f.moment(e.start)} – ${f.moment(e.end)}: ${f.temp(e.peakC)}`).join('. ');
+
+  return (
+    <div className="strip" ref={box}>
+      {width > 0 && (
+        <>
+          <svg
+            width={width}
+            height={height}
+            tabIndex={0}
+            role="img"
+            aria-label={`${t.strip}. ${summary} ${t.stripHelp}`}
+            onPointerMove={point}
+            onPointerDown={point}
+            onPointerLeave={(e) => e.pointerType === 'mouse' && setCursor(null)}
+            onKeyDown={key}
+            onBlur={() => setCursor(null)}
+          >
+            <defs>
+              <clipPath id={`${id}plot`}>
+                <rect x={M.left} y={0} width={plot.w} height={height} />
+              </clipPath>
+              <pattern id={`${id}hatch`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="7" className="hatch" />
+              </pattern>
+            </defs>
+
+            <rect x={M.left} y={y(high)} width={plot.w} height={y(low) - y(high)} className="allowed" />
+            {Array.from({ length: yMax - yMin + 1 }, (_, i) => yMin + i)
+              .filter((c) => c % 2 === 0)
+              .map((c) => (
+                <g key={c}>
+                  <line x1={M.left} x2={M.left + plot.w} y1={y(c)} y2={y(c)} className="grid" />
+                  <text x={M.left - 9} y={y(c) + 4} textAnchor="end" className="tick">
+                    {String(c).replace('-', '−')}°
+                  </text>
+                </g>
+              ))}
+
+            <g clipPath={`url(#${id}plot)`}>
+              {active && (
+                <rect x={x(active.start) - 3} width={Math.max(6, x(active.end) - x(active.start) + 6)} y={M.top} height={plot.h} className="focus-band" />
+              )}
+              {analysis.cargoGaps.map((g) => {
+                const w = x(g.end) - x(g.start);
+                return (
+                  <g key={g.start}>
+                    <rect x={x(g.start)} width={w} y={M.top} height={plot.h} fill={`url(#${id}hatch)`} />
+                    {w > 62 && (
+                      <text x={x(g.start) + w / 2} y={M.top + 20} textAnchor="middle" className="note halo">
+                        {t.noData}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+              {analysis.cargoExcursions.map((e) => {
+                const run = input.cargo.filter((r) => r.t >= e.start && r.t <= e.end);
+                const limit = y(e.kind === 'warm' ? high : low).toFixed(1);
+                return (
+                  <path
+                    key={`${e.kind}${e.start}`}
+                    className="excess"
+                    d={`M${x(e.start).toFixed(1)} ${limit}${linePath(run, x, y, Infinity).replace('M', 'L')}L${x(e.end).toFixed(1)} ${limit}Z`}
+                  />
+                );
+              })}
+              {legs.slice(1).map((l) => (
+                <line key={l.id} x1={x(l.start)} x2={x(l.start)} y1={M.top - 34} y2={M.top + plot.h} className="handover" />
+              ))}
+              <path d={linePath(input.container, x, y, gapMs)} className="line container-line" />
+              <path d={linePath(input.cargo, x, y, gapMs)} className="line cargo-line" />
+
+              {legs.map((l) => {
+                const x0 = Math.max(M.left, x(l.start));
+                const x1 = Math.min(M.left + plot.w, x(l.end));
+                const w = x1 - x0;
+                if (w <= 0) return null;
+                const label = t.legs[l.id] ?? l.name;
+                return (
+                  <g key={l.id}>
+                    <title>{`${label}: ${t.custodian[l.custodian]}`}</title>
+                    <rect x={x0 + 1} y={0} width={Math.max(0, w - 2)} height={28} className={`leg ${l.custodian}`} />
+                    {w > label.length * 6.9 + 10 && (
+                      <text x={x0 + w / 2} y={18.5} textAnchor="middle" className={`leg-name ${l.custodian}`}>
+                        {label}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+
+            {ticks.map((time) => {
+              const px = x(time);
+              if (px < M.left + 16 || px > M.left + plot.w - 16) return null;
+              return (
+                <g key={time}>
+                  <line x1={px} x2={px} y1={M.top + plot.h} y2={M.top + plot.h + 5} className="axis" />
+                  <text x={px} y={height - 9} textAnchor="middle" className="tick">
+                    {hourly ? f.moment(time) : f.day(time)}
+                  </text>
+                </g>
+              );
+            })}
+            <line x1={M.left} x2={M.left + plot.w} y1={M.top + plot.h} y2={M.top + plot.h} className="axis" />
+
+            {cursor !== null && (
+              <g pointerEvents="none">
+                <line x1={cursorX} x2={cursorX} y1={M.top - 34} y2={M.top + plot.h} className="cursor" />
+                {containerAt && <circle cx={cursorX} cy={y(containerAt.c)} r={4.5} className="dot container-dot" />}
+                {cargoAt && <circle cx={cursorX} cy={y(cargoAt.c)} r={4.5} className="dot cargo-dot" />}
+              </g>
+            )}
+          </svg>
+
+          {pins.map(({ finding, number, label }) => {
+            const middle = x((finding.start + finding.end) / 2);
+            if (middle < M.left - 1 || middle > M.left + plot.w + 1) return null;
+            return (
+              <button
+                key={number}
+                type="button"
+                className={`pin ${finding.side}`}
+                style={{ left: Math.min(Math.max(middle, M.left + 13), M.left + plot.w - 13), top: 47 }}
+                aria-pressed={selected === number}
+                aria-label={`${number}. ${label}`}
+                title={label}
+                onClick={() => onSelect(number)}
+              >
+                {number}
+              </button>
+            );
+          })}
+
+          {cursor !== null && (
+            <div className="tip" role="status" style={cursorX > width / 2 ? { right: width - cursorX + 14 } : { left: cursorX + 14 }}>
+              <strong>{f.moment(cursor)}</strong>
+              <span className="tip-leg">
+                {cursorLeg && `${t.legs[cursorLeg.id] ?? cursorLeg.name}, ${t.custodian[cursorLeg.custodian].toLowerCase()}`}
+              </span>
+              <span className="key cargo-key">{t.cargo}</span>
+              <b>{cargoAt ? f.temp(cargoAt.c) : t.noData}</b>
+              <span className="key container-key">{t.container}</span>
+              <b>{containerAt ? f.temp(containerAt.c) : t.noData}</b>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
