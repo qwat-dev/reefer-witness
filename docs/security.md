@@ -54,7 +54,7 @@ It creates two users, so never run it on production:
 AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local node scripts/check-backend.ts
 ```
 
-GitHub Actions checks types, tests, the build and the signatures of the packages on every push. Its actions are pinned to an exact version. CodeQL analyzes the code once the repository is public, and Dependabot proposes updates.
+GitHub Actions checks types, tests, the build and the signatures of the packages on every push. Its actions are pinned to an exact version. CodeQL analyzes the code on every push, and Dependabot proposes updates.
 
 ## Known limits
 
