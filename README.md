@@ -11,13 +11,13 @@ When a container of food arrives warm or late, the exporter has very little time
 
 It works for any food that travels refrigerated or frozen: fruit, vegetables, meat, fish and seafood, dairy.
 
-**Live preview:** https://preview-jxgm--reefer-witness.amplify.app (no account needed)
+**Live app:** https://reeferwitness.amplify.app (no account needed)
 
 ![The analysis of a sample shipment: the cargo recorder and the container's log leave the allowed range at the same time](docs/images/analysis.png)
 
 ## Try it in one minute
 
-1. Open the preview and switch the example on the front page to **Carrier** to see the arguments you would face.
+1. Open the app and switch the example on the front page to **Carrier** to see the arguments you would face.
 2. Choose **Examples**, then **84 containers with alerts**, to search 364 sample containers by product, destination, number or alert.
 3. Choose **Analyze**, then **Fill in with a sample** and **Analyze**.
 4. Scroll to **Notice to the carrier** and **How much you could claim**.
