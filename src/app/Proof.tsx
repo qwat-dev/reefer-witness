@@ -1,29 +1,19 @@
 /** The worked example on the front page: one container, and what each role checks in it. */
-import { useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { AuditChecks, Check } from './Audit.tsx';
+import type { PanelProps } from './Audit.tsx';
 import { sampleCase, sampleFleet } from './cases.ts';
-import type { DemoCase } from './cases.ts';
 import { AlertTags } from './Finder.tsx';
 import type { GoTo } from './Home.tsx';
 import { homeTexts } from './homeText.ts';
-import type { ProofTexts } from './homeText.ts';
-import { auditOf, metricsOf } from './metrics.ts';
+import { metricsOf } from './metrics.ts';
 import { Metrics } from './KeyFigures.tsx';
 import { ownTexts } from './ownText.ts';
 import { cargoName } from './products.ts';
 import { SideSwitch, wording } from './ShipmentView.tsx';
 import { Legend, Strip } from './Strip.tsx';
 import { texts, tripTexts } from './text.ts';
-import type { Formatters, Side, Texts } from './text.ts';
-
-/** A change this small is within the noise of two ordinary sensors. */
-const DRIFT_C = 0.3;
-
-interface PanelProps { shipment: DemoCase; p: ProofTexts; t: Texts; f: Formatters }
-
-function Check({ title, result, children }: { title: string; result: string; children?: ReactNode }) {
-  return <li><h4>{title}</h4><strong>{result}</strong>{children && <p>{children}</p>}</li>;
-}
+import type { Formatters, Side } from './text.ts';
 
 function Severity({ shipment, p, t, f }: PanelProps) {
   const { input, analysis, papers } = shipment;
@@ -45,23 +35,6 @@ function Severity({ shipment, p, t, f }: PanelProps) {
       <p className="help">{p.supportHelp}</p>
       <ul className="supports-list">
         {documents.map(([name, paper]) => <li key={name}><span>{name}</span><span className={paper ? 'tag none' : 'tag'}>{paper ? d.have : d.missing}</span></li>)}
-      </ul>
-    </>
-  );
-}
-
-function TechnicalAudit({ shipment, p, f }: PanelProps) {
-  const { defrost, received, gap, driftC } = useMemo(() => auditOf(shipment.input, shipment.analysis), [shipment]);
-  return (
-    <>
-      <h3>{p.audit}</h3>
-      <ul className="checks">
-        <Check title={p.defrost.title} result={defrost ? p.defrost.result(f.number(defrost.count), f.hours(defrost.everyMinutes)) : p.defrost.none}>
-          {defrost && p.defrost.body(f.hours(defrost.longestMinutes))}
-        </Check>
-        {received && <Check title={p.received.title} result={p.received.result(f.temp(received.reading.c))}>{received.inRange ? p.received.inRange : p.received.outOfRange} {p.received.ask}</Check>}
-        <Check title={p.gap.title} result={gap ? p.gap.result(f.hours(gap.minutes)) : p.gap.none}>{gap && (gap.covered ? p.gap.covered : p.gap.open)(f.moment(gap.start))}</Check>
-        <Check title={p.drift.title} result={driftC === null ? p.drift.none : Math.abs(driftC) < DRIFT_C ? p.drift.stable : p.drift.possible}>{driftC !== null && p.drift.body(f.temp(driftC))}</Check>
       </ul>
     </>
   );
@@ -103,7 +76,7 @@ export function Proof({ side, onSide, f, Go, id }: { side: Side; onSide: (side: 
           </ol>
           <Go to={id} className="outline">{h.openThis}</Go>
         </div>
-        <div>{side === 'exporter' ? <Severity {...panel} /> : <TechnicalAudit {...panel} />}</div>
+        <div>{side === 'exporter' ? <Severity {...panel} /> : <><h3>{h.proof.audit}</h3><AuditChecks shipment={shipment} p={h.proof} f={f} /></>}</div>
       </div>
     </section>
   );

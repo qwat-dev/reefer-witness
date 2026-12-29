@@ -13,6 +13,34 @@ export interface ClaimTexts {
   chooseOne: string;
   sendBy: (visible: string, hidden: string) => string;
   sendDelayBy: (day: string) => string;
+  visibleOverdue: (visible: string) => string;
+  onlyHidden: (hidden: string) => string;
+  damageOverdue: (hidden: string) => string;
+  presumed: string;
+  delayOverdue: (day: string) => string;
+  lapsed: string;
+  pulp: string;
+  pulpHelp: string;
+  pulpField: string;
+  optional: string;
+  pulpEmpty: string;
+  pulpInvalid: string;
+  pulpMeasured: string;
+  pulpPeak: string;
+  pulpDelivery: string;
+  allowed: string;
+  pulpIn: string;
+  pulpOut: (degrees: string, above: boolean) => string;
+  pulpReading: Record<'in' | 'out', Record<'agrees' | 'differs', string>>;
+  pulpJump: (degrees: string) => string;
+  verify: string;
+  verifyHelp: string;
+  verifyField: string;
+  verifyInvalid: string;
+  verifyMatch: (count: string) => string;
+  verifyPart: (position: string, count: string) => string;
+  verifyFile: (file: string) => string;
+  verifyNone: string;
   weak: string;
   carrier: string;
   sender: string;
@@ -40,6 +68,7 @@ export interface ClaimTexts {
   grossKg: string;
   unitValue: string;
   unitHelp: string;
+  unitLink: string;
   freight: string;
   contractFreight: string;
   sameFreight: string;
@@ -85,6 +114,37 @@ const en: ClaimTexts = {
   chooseOne: 'Choose damage, delay or both.',
   sendBy: (v, h) => `Damage: by ${v} if it is visible, or by ${h} if it is not.`,
   sendDelayBy: (d) => `Delay: by ${d}.`,
+  visibleOverdue: (v) => `The deadline for visible damage passed on ${v}.`,
+  onlyHidden: (h) => `Only a notice of non-visible damage is still on time, until ${h}.`,
+  damageOverdue: (h) => `Both deadlines for damage have passed. The last one was ${h}.`,
+  presumed: 'Without notice in time, the law presumes that the cargo was delivered as documented, unless you prove otherwise.',
+  delayOverdue: (d) => `The deadline for delay passed on ${d}.`,
+  lapsed: 'Without notice in time, the right to compensation for delay lapses (article 1029).',
+  pulp: 'Pulp temperature at destination',
+  pulpHelp: 'Compare what was measured in the product on arrival with the cargo recorder. The figure stays on this page and is not added to the notice.',
+  pulpField: 'Pulp temperature (°C)',
+  optional: 'optional',
+  pulpEmpty: 'Enter the temperature to compare it.',
+  pulpInvalid: 'Write a temperature in °C, such as 4.7 or -0.5.',
+  pulpMeasured: 'Pulp at destination',
+  pulpPeak: 'Recorder’s peak',
+  pulpDelivery: 'Recorder at delivery',
+  allowed: 'Allowed range',
+  pulpIn: 'The pulp was in range when measured',
+  pulpOut: (d, above) => `The pulp was ${d} ${above ? 'above' : 'below'} the limit`,
+  pulpReading: {
+    in: { agrees: 'The recorder did not leave its range either.', differs: 'This does not rule out the earlier deviation: the cargo may have returned to its temperature during the trip.' },
+    out: { agrees: 'The recorder also left the range in that direction. Keep the surveyor’s record with the time, the boxes sampled and the thermometer used.', differs: 'The recorder shows no lasting deviation in that direction. Check where it was placed, its calibration and how the pulp was measured.' },
+  },
+  pulpJump: (d) => `There is a difference of ${d} from what the recorder showed at delivery. Expect to be asked about it.`,
+  verify: 'Verify a fingerprint',
+  verifyHelp: 'Paste the SHA-256 fingerprint that you received by another route, such as an email from the day of delivery. Copying the one on this page proves nothing.',
+  verifyField: 'SHA-256 fingerprint',
+  verifyInvalid: 'A SHA-256 fingerprint has 64 characters, from 0 to 9 and from a to f.',
+  verifyMatch: (n) => `It matches: ${n} messages, none altered`,
+  verifyPart: (p, n) => `It matches the chain up to message ${p} of ${n}. To verify all of it, use the final fingerprint.`,
+  verifyFile: (n) => `It matches the sealed file: ${n}`,
+  verifyNone: 'It does not match. This copy has changed since it was sealed, or the fingerprint belongs to something else.',
   weak: 'The analysis found a serious weak point. The notice does not mention it, but the carrier may. Read it above before you send this.',
   carrier: 'Carrier',
   sender: 'Who signs',
@@ -112,6 +172,7 @@ const en: ClaimTexts = {
   grossKg: 'Gross weight of the damaged goods (kg)',
   unitValue: 'Value of 1 SDR in that currency',
   unitHelp: 'The SDR is the unit of account of the International Monetary Fund, which publishes its value every working day.',
+  unitLink: 'See today’s value on the IMF site',
   freight: 'Freight of the delayed goods',
   contractFreight: 'Total freight of the contract',
   sameFreight: 'blank if it is the same',
@@ -157,6 +218,37 @@ const es: ClaimTexts = {
   chooseOne: 'Elige daño, atraso o ambos.',
   sendBy: (v, h) => `Daño: hasta el ${v} si es visible, o hasta el ${h} si no lo es.`,
   sendDelayBy: (d) => `Atraso: hasta el ${d}.`,
+  visibleOverdue: (v) => `El plazo para daño visible venció el ${v}.`,
+  onlyHidden: (h) => `Solo estás a tiempo de avisar por daño no visible, hasta el ${h}.`,
+  damageOverdue: (h) => `Los dos plazos por daño vencieron. El último fue el ${h}.`,
+  presumed: 'Sin aviso a tiempo, la ley presume que la carga se entregó como dicen los documentos, salvo que pruebes lo contrario.',
+  delayOverdue: (d) => `El plazo por atraso venció el ${d}.`,
+  lapsed: 'Sin aviso a tiempo, caduca el derecho a indemnización por el atraso (artículo 1029).',
+  pulp: 'Temperatura de pulpa en destino',
+  pulpHelp: 'Compara lo que se midió en el producto al llegar con el sensor de la carga. La cifra queda en esta página y no se agrega al aviso.',
+  pulpField: 'Temperatura de pulpa (°C)',
+  optional: 'opcional',
+  pulpEmpty: 'Ingresa la temperatura para compararla.',
+  pulpInvalid: 'Escribe una temperatura en °C, como 4,7 o -0,5.',
+  pulpMeasured: 'Pulpa en destino',
+  pulpPeak: 'Pico del sensor',
+  pulpDelivery: 'Sensor al entregar',
+  allowed: 'Rango permitido',
+  pulpIn: 'La pulpa estaba en rango al medirla',
+  pulpOut: (d, above) => `La pulpa estaba ${d} ${above ? 'sobre' : 'bajo'} el límite`,
+  pulpReading: {
+    in: { agrees: 'El sensor tampoco salió de rango.', differs: 'Esto no descarta la desviación anterior: la carga pudo volver a su temperatura durante el viaje.' },
+    out: { agrees: 'El sensor también salió de rango en ese sentido. Guarda el registro del surveyor con la hora, las cajas muestreadas y el termómetro usado.', differs: 'El sensor no muestra una desviación sostenida en ese sentido. Revisa dónde iba, su calibración y cómo se midió la pulpa.' },
+  },
+  pulpJump: (d) => `Hay ${d} de diferencia con lo que marcaba el sensor al entregar. Es probable que te pregunten por eso.`,
+  verify: 'Verificar huella',
+  verifyHelp: 'Pega la huella SHA-256 que recibiste por otra vía, como un correo del día de la entrega. Copiar la de esta misma página no prueba nada.',
+  verifyField: 'Huella SHA-256',
+  verifyInvalid: 'Una huella SHA-256 tiene 64 caracteres, del 0 al 9 y de la a a la f.',
+  verifyMatch: (n) => `Coincide: ${n} mensajes, ninguno alterado`,
+  verifyPart: (p, n) => `Coincide con la cadena hasta el mensaje ${p} de ${n}. Para verificarla completa, usa la huella final.`,
+  verifyFile: (n) => `Coincide con el archivo sellado: ${n}`,
+  verifyNone: 'No coincide. Esta copia cambió después de sellarse, o la huella es de otra cosa.',
   weak: 'El análisis encontró un punto débil grave. El aviso no lo menciona, pero la naviera podría hacerlo. Léelo más arriba antes de enviarlo.',
   carrier: 'Naviera',
   sender: 'Quién firma',
@@ -184,6 +276,7 @@ const es: ClaimTexts = {
   grossKg: 'Peso bruto de la carga dañada (kg)',
   unitValue: 'Valor de 1 DEG en esa moneda',
   unitHelp: 'El DEG es la unidad de cuenta del Fondo Monetario Internacional, que publica su valor cada día hábil.',
+  unitLink: 'Ver el valor de hoy en el sitio del FMI',
   freight: 'Flete de la carga atrasada',
   contractFreight: 'Flete total del contrato',
   sameFreight: 'en blanco si es el mismo',

@@ -28,3 +28,12 @@ export async function firstBroken(messages: Message[], chain: string[]): Promise
   for (let i = 0; i < length; i++) if (now[i] !== chain[i]) return i;
   return null;
 }
+
+/** A SHA-256 fingerprint as people paste it, or null when it is not one. */
+export function readPrint(text: string): string | null {
+  const print = text.toLowerCase().replace(/\s/g, '').replace(/^sha-?256:/, '');
+  return /^[0-9a-f]{64}$/.test(print) ? print : null;
+}
+
+/** How many messages a fingerprint covers in this chain: all of them for the last one, 0 when it belongs to another chain. */
+export const coveredBy = (print: string, chain: string[]): number => chain.indexOf(print) + 1;

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Message, Source } from '../feeds/messages.ts';
-import { firstBroken, seal } from '../feeds/seal.ts';
+import { coveredBy, firstBroken, seal } from '../feeds/seal.ts';
 import type { TripEvent } from '../feeds/watch.ts';
 import type { Feed } from './feed.ts';
+import { claimTexts } from './claimText.ts';
 import type { Formatters, Texts } from './text.ts';
+import { VerifyPrint } from './VerifyPrint.tsx';
 
 export function eventText(e: TripEvent, t: Texts, f: Formatters): { title: string; body: string } {
   return t.events[e.kind]({ temp: f.temp(e.temperatureC ?? 0), count: f.number(e.count ?? 0) });
@@ -82,27 +84,32 @@ type Check = { state: 'sealing' | 'intact' | 'unavailable' } | { state: 'broken'
 
 export function Seal({ feed, t, f }: { feed: Feed; t: Texts; f: Formatters }) {
   const [chain, setChain] = useState<string[]>([]);
+  /** Of the messages as they are now, edited or not: what a third party checks against. */
+  const [current, setCurrent] = useState<string[]>([]);
   const [edited, setEdited] = useState(false);
   const [check, setCheck] = useState<Check>({ state: 'sealing' });
   // A pallet message near the middle of the trip.
   const target = useMemo(() => feed.messages.findIndex((m, i) => i > feed.messages.length / 2 && m.source === 'pallet'), [feed]);
 
   useEffect(() => {
-    let current = true;
+    let mounted = true;
     void (async () => {
       try {
         const sealed = await seal(feed.messages);
-        const broken = edited ? await firstBroken(tamper(feed.messages, target), sealed) : null;
-        if (!current) return;
+        const changed = tamper(feed.messages, target);
+        const broken = edited ? await firstBroken(changed, sealed) : null;
+        const now = edited ? await seal(changed) : sealed;
+        if (!mounted) return;
         setChain(sealed);
+        setCurrent(now);
         setCheck(broken === null ? { state: 'intact' } : { state: 'broken', index: broken });
       } catch {
         // Browsers only offer cryptography on secure pages (https or localhost).
-        if (current) setCheck({ state: 'unavailable' });
+        if (mounted) setCheck({ state: 'unavailable' });
       }
     })();
     return () => {
-      current = false;
+      mounted = false;
     };
   }, [feed, edited, target]);
 
@@ -125,6 +132,16 @@ export function Seal({ feed, t, f }: { feed: Feed; t: Texts; f: Formatters }) {
           <button type="button" className="outline" disabled={check.state === 'sealing'} onClick={() => setEdited((v) => !v)}>
             {edited ? t.restore : t.tamper}
           </button>
+          {check.state !== 'sealing' && (
+            <VerifyPrint
+              lang={f.lang}
+              match={(print) => {
+                const n = coveredBy(print, current);
+                if (n === 0) return null;
+                return n === current.length ? claimTexts[f.lang].verifyMatch(f.number(n)) : claimTexts[f.lang].verifyPart(f.number(n), f.number(current.length));
+              }}
+            />
+          )}
         </div>
       )}
     </section>

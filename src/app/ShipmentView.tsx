@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { localDay, passedDeadlines } from '../engine/index.ts';
 import type { Finding } from '../engine/index.ts';
+import { TechnicalAudit } from './Audit.tsx';
 import type { DemoCase } from './cases.ts';
 import { feedOf } from './feed.ts';
 import { eventText, LivePanel, Seal } from './Live.tsx';
 import type { OwnTexts } from './ownText.ts';
 import { Identity, PapersReport } from './PapersView.tsx';
-import { Amount, Notice } from './Claim.tsx';
+import { Amount, Notice, Pulp } from './Claim.tsx';
 import { claimTexts } from './claimText.ts';
 import { cargoName } from './products.ts';
 import { Metrics } from './KeyFigures.tsx';
@@ -196,6 +198,9 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
     else show(around(shipment, finding.start, finding.end), number);
   }
 
+  const passed = passedDeadlines(deadlines, localDay());
+  const due = (kind: keyof typeof passed) => <dd>{passed[kind] && <span className="tag">{t.expired}</span>} {f.longDay(Date.parse(deadlines[kind]))}</dd>;
+
   const visible = input.cargo.filter((r) => r.t >= domain[0] && r.t <= domain[1]);
   const every = Math.max(1, Math.ceil(visible.length / 48));
   const rows = visible.filter((_, i) => i % every === 0);
@@ -250,7 +255,9 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
 
       <div className="stage">
       <section className="chart" ref={chart} aria-label={t.strip}>
-        <Identity papers={shipment.papers} cargo={cargoName(shipment.cargo, f.lang)} route={shipment.route} codes={codes} sample={sample} shared={!!shared} o={o} />
+        <Identity papers={shipment.papers} cargo={cargoName(shipment.cargo, f.lang)} route={shipment.route} codes={codes} sample={sample} shared={!!shared} o={o}>
+          {now === null && <button type="button" className="outline print" onClick={() => window.print()}>{t.print}</button>}
+        </Identity>
         <div className="chart-tools">
         {feed && <div className="replay">
           <button type="button" className="solid" onClick={() => { if (playing) return pause(); show(null, null); play(); }}>
@@ -294,15 +301,10 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
             <h2>{t.deadlines}</h2>
             <dl>
               <dt>{t.visible}</dt>
-              <dd>{f.longDay(Date.parse(deadlines.visible))}</dd>
+              {due('visible')}
               <dt>{t.hidden}</dt>
-              <dd>{f.longDay(Date.parse(deadlines.hidden))}</dd>
-{delivery && (
-<>
-<dt>{t.delayed}</dt>
-<dd>{f.longDay(Date.parse(deadlines.delay))}</dd>
-</>
-)}
+              {due('hidden')}
+              {delivery && <><dt>{t.delayed}</dt>{due('delay')}</>}
             </dl>
             <p className="help">{t.deadlineNote(f.day(Date.parse(shipment.deliveryDay)))}{delivery && ` ${t.delayNote}`}</p>
             {side === 'exporter' && !shared && <a className="outline to-notice" href="#notice">{claimTexts[f.lang].noticeLink}</a>}
@@ -311,7 +313,8 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
         <aside>
           <section>
             <h2>{t.custody}</h2>
-            <p className="help">{t.custodyHelp}</p>
+            <p className="help on-screen">{t.custodyHelp}</p>
+            <p className="legs-head" aria-hidden="true"><span>{t.stage}</span><span>{t.heldBy}</span><span>{t.degreeHours}</span></p>
             <ul className="legs">
               {totals.map(({ leg, degreeHours }) => {
                 const target = around(shipment, leg.start, leg.end);
@@ -321,14 +324,13 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
                     <button type="button" aria-pressed={on} onClick={() => show(on ? null : target, null)}>
                       <span className="leg-title">{t.legs[leg.id] ?? leg.name}</span>
                       <span className={`holder ${leg.custodian}`}>{t.custodian[leg.custodian]}</span>
-                      <span className="bar"><i style={{ width: `${(degreeHours / most) * 100}%` }} /></span>
-                      <span className="amount">{f.number(degreeHours)}</span>
+                      <span className="amount">{f.number(degreeHours)}<span className="sr"> {t.degreeHours}</span></span>
+                      {degreeHours > 0 && <span className="bar"><i style={{ width: `${(degreeHours / most) * 100}%` }} /></span>}
                     </button>
                   </li>
                 );
               })}
             </ul>
-            <p className="unit">{t.degreeHours}</p>
           </section>
         </aside>
       </div>
@@ -342,9 +344,11 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
       {!shared && (
         <div hidden={side !== 'exporter'}>
           <Notice shipment={shipment} f={f} />
+          <Pulp shipment={shipment} f={f} />
           <Amount shipment={shipment} f={f} />
         </div>
       )}
+      {!shared && side === 'carrier' && <TechnicalAudit shipment={shipment} f={f} />}
       {feed ? <Seal feed={feed} t={t} f={f} /> : children}
       <details className="table">
         <summary>{t.readings}</summary>

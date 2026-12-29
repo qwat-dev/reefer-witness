@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 import type { FindingCode } from '../engine/index.ts';
 import { sha256Hex } from './hash.ts';
 import { Field } from './OwnCase.tsx';
@@ -74,8 +74,8 @@ export function PapersForm({ papers, onChange, o }: { papers: Papers; onChange: 
 }
 
 /** Says which container the chart belongs to, and how complete its papers are. */
-export function Identity({ papers, cargo, route, codes, sample, shared, o }: {
-  papers: Papers; cargo: string; route: { from: string; to: string }; codes: FindingCode[]; sample: boolean; shared: boolean; o: OwnTexts;
+export function Identity({ papers, cargo, route, codes, sample, shared, o, children }: {
+  papers: Papers; cargo: string; route: { from: string; to: string }; codes: FindingCode[]; sample: boolean; shared: boolean; o: OwnTexts; children?: ReactNode;
 }) {
   const { container, vessel, voyage, ...rest } = papers.references;
   const needed = neededDocuments(codes);
@@ -95,7 +95,10 @@ export function Identity({ papers, cargo, route, codes, sample, shared, o }: {
         <p>{sample ? o.sampleContainer : o.short.container}</p>
         <p className={container.trim() ? 'container-number' : 'container-number none'}>{container.trim().toUpperCase() || o.noContainer}</p>
       </div>
-      {!shared && <a href="#documents" className="outline">{o.documentCount(have, needed.length)}</a>}
+      <div className="identity-actions">
+        {!shared && <a href="#documents" className="outline">{o.documentCount(have, needed.length)}</a>}
+        {children}
+      </div>
       {known.length > 0 && <dl>{known.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     </div>
   );

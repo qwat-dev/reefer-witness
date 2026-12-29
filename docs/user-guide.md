@@ -37,6 +37,8 @@ Four of the samples tell a story step by step:
 - The bar above the chart shows who held the cargo at each stage.
 - Each numbered argument points to its evidence. Select it to zoom in.
 - **Read the evidence as** switches between the exporter's side (what to collect) and the carrier's side (what a technical audit observes).
+- Read as the carrier, the page ends with a **technical audit** instead of the notice and the amount: the air of the unit outside and during the event, the cargo's temperature on receipt, the defrost cycles, the data gaps and any sign of drift in the portable recorder.
+- **Print report** prints the analysis or saves it as PDF, without the menus, the buttons or the forms left empty. It prints the side you are reading: as the exporter, it includes your open points, so check it before you send it to the carrier.
 - **Replay the trip** shows what the app would have reported on each day. Its messages are simulated.
 
 ![The same screen, read as the carrier](images/carrier-side.png)
@@ -65,11 +67,17 @@ Four of the samples tell a story step by step:
 
 The app chooses damage, delay or both, and fills in the shipment and the facts found in your files. You add the carrier, who signs and a description of the damage. Then copy it, or print it or save it as PDF. The app does not send it.
 
+The app compares the deadlines with today's date. If the one for visible damage has passed, a red notice says so and gives the last day for damage that was not visible. A missed deadline for damage does not end the claim: the law presumes that the cargo was delivered as documented, unless you prove otherwise. A missed deadline for delay does end that right.
+
 Article 1027 speaks of a notice given by the **consignee**, usually the buyer. Ask them to sign it, or sign on their behalf with their authorization. Have a lawyer review the text.
+
+## Compare the pulp temperature
+
+If the buyer measured the pulp on arrival, type it to see it next to the allowed range, the recorder's peak and what the recorder showed at delivery. A pulp in range does not rule out an earlier deviation, and a large difference from the recorder at delivery will need an explanation. The figure is neither saved nor added to the notice.
 
 ## Estimate the claim
 
-Enter what the cargo should have sold for, what it sold for, and the figures that set the legal limit. The limit uses the SDR, the unit of account of the International Monetary Fund: type its current value in your currency. Nothing you enter here is saved.
+Enter what the cargo should have sold for, what it sold for, and the figures that set the legal limit. The limit uses the SDR, the unit of account of the International Monetary Fund: type its current value in your currency. A link next to the field opens the Fund's own table; use the part titled *Currency units per SDR*. Nothing you enter here is saved.
 
 ## Seal and share
 
@@ -78,3 +86,5 @@ Enter what the cargo should have sold for, what it sold for, and the figures tha
 3. **Create a link** lets someone without an account see the evidence. It lasts 90 days and you can disable it before then.
 
 The shared page shows the files, dates, references and document details, including the contract number. It leaves out your email, your alerts, your weak points and the amounts, but anyone with the files can analyze them. The person who opens it can also check that a file they received separately is identical to the sealed one.
+
+**Verify a fingerprint**, in the samples and in shared cases, lets the carrier, the insurer or an adjuster paste a SHA-256 fingerprint and see whether it matches. Use the one received by another route on the day of delivery: copying the one on the page proves nothing.

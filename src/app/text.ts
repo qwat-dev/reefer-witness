@@ -51,6 +51,10 @@ export interface Texts {
   custody: string;
   custodyHelp: string;
   degreeHours: string;
+  stage: string;
+  heldBy: string;
+  expired: string;
+  print: string;
   deadlines: string;
   visible: string;
   hidden: string;
@@ -199,6 +203,10 @@ const en: Texts = {
   custody: 'Who held the cargo',
   custodyHelp: 'Select a stage to see it on the chart.',
   degreeHours: '°C·h over the limit',
+  stage: 'Stage',
+  heldBy: 'Custody',
+  expired: 'Passed',
+  print: 'Print report',
   deadlines: 'Written notice in Chile',
   visible: 'Visible damage',
   hidden: 'Hidden damage',
@@ -358,6 +366,10 @@ const es: Texts = {
   custody: 'Quién tenía la carga',
   custodyHelp: 'Elige una etapa para verla en el gráfico.',
   degreeHours: '°C·h sobre el límite',
+  stage: 'Etapa',
+  heldBy: 'Custodia',
+  expired: 'Vencido',
+  print: 'Imprimir informe',
   deadlines: 'Aviso por escrito en Chile',
   visible: 'Daño visible',
   hidden: 'Daño no visible',

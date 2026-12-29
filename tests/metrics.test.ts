@@ -59,3 +59,17 @@ test('the supply air of an uploaded log is optional and never stops the analysis
   assert.deepEqual(read('time,return,supply air', '5,error'), []);
   assert.deepEqual(read('time,return,supply setpoint', '5,4'), []);
 });
+
+test('the audit separates the air of the unit during the event from the rest of the trip', () => {
+  const at = (id: string) => { const { input, analysis, supply } = sampleCase(id)!; return auditOf(input, analysis, supply).air!; };
+  const failure = at('01-failure-at-sea');
+  assert.ok(Math.abs(failure.outside.returnC + 0.5) < 0.2 && Math.abs(failure.outside.supplyC! + 0.9) < 0.2);
+  assert.ok(failure.during!.returnC > 5 && failure.during!.supplyC! > 4);
+  assert.equal(failure.unmatched, 0);
+  const contradicted = at('03-sensors-disagree');
+  assert.ok(Math.abs(contradicted.during!.returnC - contradicted.outside.returnC) < 0.3);
+  assert.equal(at('04-late-arrival').during, null);
+  const { input, analysis } = sampleCase('01-failure-at-sea')!;
+  assert.equal(auditOf({ ...input, container: [] }, analysis).air, null);
+  assert.equal(auditOf(input, analysis).air!.outside.supplyC, null);
+});

@@ -1,7 +1,9 @@
 /** What comes after the analysis: the notice to the carrier and the amount. Nothing here leaves the page. */
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { DemoCase } from './cases.ts';
-import { damageLimit, delayLimit, lossOf, parseAmount } from './claim.ts';
+import { localDay, passedDeadlines } from '../engine/index.ts';
+import { checkPulp, damageLimit, delayLimit, lossOf, parseAmount, parseTemperature, SDR_URL } from './claim.ts';
 import { claimTexts } from './claimText.ts';
 import { suggestedKinds, writeNotice } from './notice.ts';
 import { Field } from './OwnCase.tsx';
@@ -18,6 +20,7 @@ export function Notice({ shipment, f }: { shipment: DemoCase; f: Formatters }) {
   };
   const { deadlines, analysis } = shipment;
   const day = (iso: string) => f.longDay(Date.parse(iso));
+  const passed = passedDeadlines(deadlines, localDay());
   const none = !form.damage && !form.delay;
   const text = none ? '' : writeNotice(shipment, form, lang, Date.now());
 
@@ -43,7 +46,12 @@ export function Notice({ shipment, f }: { shipment: DemoCase; f: Formatters }) {
             </label>
           ))}
         </fieldset>
-        <p className="help">{form.damage && c.sendBy(day(deadlines.visible), day(deadlines.hidden))} {form.delay && c.sendDelayBy(day(deadlines.delay))}</p>
+        {form.damage && (passed.visible
+          ? <p className="overdue"><strong>{passed.hidden ? c.damageOverdue(day(deadlines.hidden)) : c.visibleOverdue(day(deadlines.visible))}</strong> {!passed.hidden && c.onlyHidden(day(deadlines.hidden))} {c.presumed}</p>
+          : <p className="help">{c.sendBy(day(deadlines.visible), day(deadlines.hidden))}</p>)}
+        {form.delay && (passed.delay
+          ? <p className="overdue"><strong>{c.delayOverdue(day(deadlines.delay))}</strong> {c.lapsed}</p>
+          : <p className="help">{c.sendDelayBy(day(deadlines.delay))}</p>)}
         <div className="fields">
           <Field label={c.carrier}>{(id) => <input id={id} maxLength={80} value={form.carrier} onChange={(e) => change({ carrier: e.target.value })} />}</Field>
           <Field label={c.language}>
@@ -92,6 +100,60 @@ export function Notice({ shipment, f }: { shipment: DemoCase; f: Formatters }) {
   );
 }
 
+/** The pulp temperature that the buyer measured, next to what the recorder says. */
+export function Pulp({ shipment, f }: { shipment: DemoCase; f: Formatters }) {
+  const c = claimTexts[f.lang];
+  const [text, setText] = useState('');
+  const { input, analysis, delivery } = shipment;
+  const { setpointC, toleranceC, frozen } = input.thresholds;
+  const pulpC = parseTemperature(text);
+  const check = pulpC === null ? null : checkPulp(pulpC, input, analysis, delivery);
+  const rows: [string, string, number][] = [];
+  if (pulpC !== null && check) {
+    rows.push([c.pulpMeasured, 'pulp', pulpC], [c.pulpPeak, 'peak', check.peakC]);
+    if (check.atDeliveryC !== null) rows.push([c.pulpDelivery, 'peak', check.atDeliveryC]);
+  }
+  const high = setpointC + toleranceC;
+  const values = [...rows.map(([, , v]) => v), high, setpointC - toleranceC];
+  const min = Math.min(...values) - 1;
+  const max = Math.max(...values) + 1;
+  const at = (v: number) => ((v - min) / (max - min)) * 100;
+  const low = frozen ? min : setpointC - toleranceC;
+
+  return (
+    <section className={check ? 'seal claim' : 'seal claim unfilled'} id="pulp">
+      <div>
+        <h2>{c.pulp}</h2>
+        <p className="help on-screen">{c.pulpHelp}</p>
+        <div className="fields">
+          <Field label={c.pulpField} note={c.optional}>{(id) => <input id={id} inputMode="text" autoComplete="off" maxLength={10} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
+        </div>
+      </div>
+      <div aria-live="polite">
+        {!check ? <p className="empty">{text.trim() === '' ? c.pulpEmpty : c.pulpInvalid}</p> : (
+          <>
+            <ul className="scale">
+              {rows.map(([name, kind, value]) => (
+                <li key={name}>
+                  <span>{name}</span><b>{f.temp(value)}</b>
+                  <span className="track" aria-hidden="true">
+                    <i className="band" style={{ left: `${at(low)}%`, width: `${Math.max(0.6, at(high) - at(low))}%` }} />
+                    <i className={`mark ${kind}`} style={{ left: `${at(value)}%` }} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="key allowed-key help">{c.allowed}: {f.range(frozen ? null : low, high)}</p>
+            <p className="verdict-line">{check.beyondC === 0 ? c.pulpIn : c.pulpOut(f.temp(Math.abs(check.beyondC)), check.beyondC > 0)}</p>
+            <p>{c.pulpReading[check.beyondC === 0 ? 'in' : 'out'][check.agrees ? 'agrees' : 'differs']}</p>
+            {check.atDeliveryC !== null && Math.abs(pulpC! - check.atDeliveryC) >= 2 && <p>{c.pulpJump(f.temp(Math.abs(pulpC! - check.atDeliveryC)))}</p>}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 const FIGURES = { expected: '', obtained: '', extra: '', packages: '', grossKg: '', unitValue: '', freight: '', contractFreight: '' };
 
 export function Amount({ shipment, f }: { shipment: DemoCase; f: Formatters }) {
@@ -120,14 +182,14 @@ export function Amount({ shipment, f }: { shipment: DemoCase; f: Formatters }) {
     return packages === null || grossKg === null || !(unitValue > 0) ? null : damageLimit({ packages, grossKg, unitValue });
   })();
 
-  const input = (key: keyof typeof FIGURES, label: string, note?: string) => (
+  const input = (key: keyof typeof FIGURES, label: string, note?: string, below?: ReactNode) => (
     <Field key={key} label={label} {...(note && { note })}>
-      {(id) => <input id={id} inputMode="decimal" maxLength={20} value={figures[key]} onChange={(e) => setFigures((x) => ({ ...x, [key]: e.target.value }))} />}
+      {(id) => <><input id={id} inputMode="decimal" maxLength={20} value={figures[key]} onChange={(e) => setFigures((x) => ({ ...x, [key]: e.target.value }))} />{below}</>}
     </Field>
   );
 
   return (
-    <section className="seal claim" id="amount">
+    <section className={loss === null || limit === null ? 'seal claim unfilled' : 'seal claim'} id="amount">
       <div>
         <h2>{c.amount}</h2>
         <p className="help">{c.amountHelp}</p>
@@ -145,7 +207,7 @@ export function Amount({ shipment, f }: { shipment: DemoCase; f: Formatters }) {
           {input('obtained', c.obtained)}
           {input('extra', c.extra)}
           {cause === 'damage'
-            ? [input('packages', c.packages), input('grossKg', c.grossKg), input('unitValue', c.unitValue)]
+            ? [input('packages', c.packages), input('grossKg', c.grossKg), input('unitValue', c.unitValue, undefined, <a className="below" href={SDR_URL} target="_blank" rel="noreferrer">{c.unitLink}</a>)]
             : [input('freight', c.freight), input('contractFreight', c.contractFreight, c.sameFreight)]}
         </div>
         {cause === 'damage' && <p className="help">{c.packagesHelp} {c.unitHelp}</p>}

@@ -256,7 +256,7 @@ export function OwnCase({ lang, side, onSide, user, onUser }: {
         <button type="button" className="outline back" onClick={() => setResult(null)}>{o.edit}</button>
         <ShipmentView key={result.id} shipment={result.shipment} sample={false} side={side} onSide={onSide} t={t} o={o} f={f}>
           {hasBackend && (
-            <section className="seal">
+            <section className={saved ? 'seal' : 'seal unfilled'}>
               <div>
                 <h2>{saved ? saved.name : o.saveTitle}</h2>
                 <p className="help">{saved ? o.sealHelp : o.saveHelp}</p>

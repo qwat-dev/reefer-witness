@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { findExcursions } from '../engine/index.ts';
 import type { Finding, Reading } from '../engine/index.ts';
 import type { DemoCase } from './cases.ts';
@@ -12,6 +13,10 @@ const NONE: Reading[] = [];
 const M = { bottom: 58, left: 46 };
 /** Two rows of terminal moves above the custody bar. */
 const MOVES = 34;
+/** Height of the custody bar. */
+const BAR = 28;
+/** The chart is drawn again at this width for paper, so that its text stays readable. */
+const PAPER = 720;
 
 /** Moves the visible window smoothly, unless the person prefers less motion. */
 function useAnimatedDomain(target: Domain): Domain {
@@ -138,7 +143,15 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
     const observer = new ResizeObserver(() => setWidth(el.clientWidth));
     observer.observe(el);
     setWidth(el.clientWidth);
-    return () => observer.disconnect();
+    const toPaper = () => flushSync(() => setWidth(PAPER));
+    const toScreen = () => setWidth(el.clientWidth);
+    addEventListener('beforeprint', toPaper);
+    addEventListener('afterprint', toScreen);
+    return () => {
+      observer.disconnect();
+      removeEventListener('beforeprint', toPaper);
+      removeEventListener('afterprint', toScreen);
+    };
   }, []);
   useEffect(() => {
     // Phones resize the window as their address bar hides; small changes are not worth a redraw.
@@ -166,6 +179,8 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
     return [Math.floor(min), Math.ceil(max + 0.4)];
   }, [input, th, shipment.supply]);
   const x = (time: number) => M.left + ((time - shown[0]) / (shown[1] - shown[0])) * plot.w;
+  /** Edges between stages fall on whole pixels, so that the bar, the marks and the dotted lines meet. */
+  const edge = (time: number) => Math.round(x(time)) + 0.5;
   const y = (c: number) => top + ((yMax - c) / (yMax - yMin)) * plot.h;
   const gapMs = th.maxGapMin * 60_000;
   const high = th.setpointC + th.toleranceC;
@@ -215,6 +230,7 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
           <svg
             width={width}
             height={height}
+            viewBox={`0 0 ${width} ${height}`}
             tabIndex={0}
             role="img"
             aria-label={`${t.strip}. ${summary} ${t.stripHelp}`}
@@ -279,7 +295,7 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
                 );
               })}
               {legs.slice(1).map((l) => (
-                <line key={l.id} x1={x(l.start)} x2={x(l.start)} y1={top - 34} y2={top + plot.h} className="handover" />
+                <line key={l.id} x1={edge(l.start)} x2={edge(l.start)} y1={up + BAR} y2={top + plot.h} className="handover" />
               ))}
               {plannedX !== null && (
                 <g>
@@ -298,16 +314,16 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
               {live && <line x1={x(live.now)} x2={x(live.now)} y1={top - 34} y2={top + plot.h} className="now" />}
 
               {legs.map((l) => {
-                const x0 = Math.max(M.left, x(l.start));
-                const x1 = Math.min(M.left + plot.w, x(l.end));
+                const x0 = Math.max(M.left, edge(l.start));
+                const x1 = Math.min(M.left + plot.w, edge(l.end));
                 const w = x1 - x0;
                 if (w <= 0) return null;
                 const label = t.legs[l.id] ?? l.name;
-                const fitting = [label, t.legShort[l.id]].find((name) => name && w > name.length * 6.9 + 10);
+                const fitting = [label, t.legShort[l.id]].find((name) => name && w > name.length * 6.5 + 4);
                 return (
                   <g key={l.id}>
                     <title>{`${label}: ${t.custodian[l.custodian]}`}</title>
-                    <rect x={x0 + 1} y={up} width={Math.max(0, w - 2)} height={28} className={`leg ${l.custodian}`} />
+                    <rect x={x0 + 1} y={up} width={Math.max(0, w - 2)} height={BAR} className={`leg ${l.custodian}`} />
                     {fitting && (
                       <text x={x0 + w / 2} y={up + 18.5} textAnchor="middle" className={`leg-name ${l.custodian}`}>
                         {fitting}
@@ -320,7 +336,7 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
                 );
               })}
               {shipment.milestones.map(({ id: move, t: time }, i) => {
-                const px = x(time);
+                const px = edge(time);
                 const name = t.milestones[move];
                 // The first and the last use the upper row, so that neighbours never share one.
                 const row = i === 0 || i === shipment.milestones.length - 1 ? 11 : 27;
@@ -331,7 +347,7 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
                 return (
                   <g key={move}>
                     <title>{`${name}: ${f.moment(time)} UTC`}</title>
-                    <line x1={px} x2={px} y1={row - 9} y2={up} className="move" />
+                    <line x1={px} x2={px} y1={row - 9} y2={up + BAR} className="move" />
                     <text x={left ? px + 5 : px - 5} y={row} textAnchor={left ? 'start' : 'end'} className="move-name">{name}</text>
                   </g>
                 );
@@ -369,7 +385,8 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
                 key={number}
                 type="button"
                 className={`pin ${finding.side}`}
-                style={{ left, top: 47 + up }}
+                // Shares of the chart, so that they stay in place when paper shrinks it.
+                style={{ left: `${(left / width) * 100}%`, top: `${((47 + up) / height) * 100}%` }}
                 aria-pressed={selected === number}
                 aria-label={`${number}. ${label}`}
                 title={label}

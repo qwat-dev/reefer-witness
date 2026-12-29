@@ -14,6 +14,11 @@ export interface ProofTexts {
   supportHelp: string;
   documents: { have: string; missing: string; bill: string; calibration: string; survey: string; pulp: string };
   audit: string;
+  auditHelp: string;
+  air: {
+    outside: string; during: string; result: (supply: string | null, back: string) => string; outsideBody: (setpoint: string) => string;
+    steady: string; unmatched: (count: string) => string; duringBody: string; none: string; noneBody: string;
+  };
   defrost: { title: string; result: (count: string, every: string) => string; body: (longest: string) => string; none: string };
   received: { title: string; result: (temp: string) => string; inRange: string; outOfRange: string; ask: string };
   gap: { title: string; result: (hours: string) => string; covered: (since: string) => string; open: (since: string) => string; none: string };
@@ -83,6 +88,14 @@ const en: HomeTexts = {
     supportHelp: 'State of the file in this example.',
     documents: { have: 'In the file', missing: 'To collect', bill: 'Bill of lading (B/L)', calibration: 'Recorder’s calibration certificate', survey: 'Surveyor’s report or joint inspection', pulp: 'Pulp temperature at destination' },
     audit: 'Technical audit',
+    auditHelp: 'The condition of the unit and of the portable recorder, taken from their readings.',
+    air: {
+      outside: 'Unit outside the event', during: 'Unit during the event', result: (s, r) => (s ? `Supply ${s}, return ${r}` : `Return ${r}`),
+      outsideBody: (s) => `Usual readings under the carrier’s custody, without defrost cycles. The set point was ${s}.`,
+      steady: 'The return air shows no other lasting deviation.', unmatched: (n) => `The return air left the range ${n} more ${n === '1' ? 'time' : 'times'}, while the cargo recorder did not.`,
+      duringBody: 'Usual readings while the cargo recorder was out of range.',
+      none: 'No container log', noneBody: 'Without it, the condition of the unit cannot be reviewed.',
+    },
     defrost: { title: 'Defrost cycles', result: (n, e) => `${n} cycles, one every ${e}`, body: (l) => `They last up to ${l} and the return air recovers. They do not count as a deviation.`, none: 'No regular cycle found in the container’s log.' },
     received: { title: 'Pre-cooling at origin', result: (c) => `${c} on receipt`, inRange: 'The cargo was in range from loading to gate-in.', outOfRange: 'The cargo left its range before gate-in.', ask: 'The container’s own pre-cooling is proven with its pre-trip inspection (PTI).' },
     gap: { title: 'Data gaps', result: (h) => `${h} without readings`, covered: (s) => `From ${s} UTC. The container’s log covers that period and shows no lasting deviation.`, open: (s) => `From ${s} UTC. The container’s log does not rule out a deviation in that period.`, none: 'The cargo recorder has no gaps.' },
@@ -160,6 +173,14 @@ const es: HomeTexts = {
     supportHelp: 'Estado del expediente en este ejemplo.',
     documents: { have: 'En el expediente', missing: 'Por reunir', bill: 'Conocimiento de embarque (BL)', calibration: 'Certificado de calibración del sensor', survey: 'Informe de surveyor o inspección conjunta', pulp: 'Temperatura de pulpa en destino' },
     audit: 'Auditoría técnica',
+    auditHelp: 'Estado del equipo y del sensor portátil, según sus propias lecturas.',
+    air: {
+      outside: 'Equipo fuera del evento', during: 'Equipo durante el evento', result: (s, r) => (s ? `Impulsión ${s}, retorno ${r}` : `Retorno ${r}`),
+      outsideBody: (s) => `Lecturas habituales bajo custodia de la naviera, sin desescarches. El setpoint era de ${s}.`,
+      steady: 'El aire de retorno no muestra otra desviación sostenida.', unmatched: (n) => `El aire de retorno salió de rango ${n} ${n === '1' ? 'vez' : 'veces'} más, sin que lo hiciera el sensor de la carga.`,
+      duringBody: 'Lecturas habituales mientras el sensor de la carga estuvo fuera de rango.',
+      none: 'Sin registro del contenedor', noneBody: 'Sin él no se puede revisar el estado del equipo.',
+    },
     defrost: { title: 'Ciclos de desescarche', result: (n, e) => `${n} ciclos, uno cada ${e}`, body: (l) => `Duran hasta ${l} y el aire de retorno se recupera. No cuentan como quiebre térmico.`, none: 'No se detecta un ciclo regular en el registro del contenedor.' },
     received: { title: 'Pre-enfriamiento en origen', result: (c) => `${c} al recibir la carga`, inRange: 'La carga estuvo en rango desde que se cargó hasta el gate-in.', outOfRange: 'La carga salió de rango antes del gate-in.', ask: 'El pre-enfriamiento del contenedor se acredita con su inspección previa al viaje (PTI).' },
     gap: { title: 'Brechas de datos', result: (h) => `${h} sin lecturas`, covered: (s) => `Desde el ${s} UTC. El registro del contenedor cubre ese período y no muestra desviaciones sostenidas.`, open: (s) => `Desde el ${s} UTC. El registro del contenedor no permite descartar una desviación en ese período.`, none: 'El sensor de la carga no tiene brechas.' },

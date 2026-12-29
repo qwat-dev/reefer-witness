@@ -12,6 +12,7 @@ import { ownCaseTexts, ownTexts } from './ownText.ts';
 import { ShipmentView } from './ShipmentView.tsx';
 import { formatters, texts } from './text.ts';
 import type { Lang } from './text.ts';
+import { VerifyPrint } from './VerifyPrint.tsx';
 
 const TOKEN = /^#(?:shared=)?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
 /** The token travels after "#", which browsers never send to a server or to other sites. */
@@ -145,6 +146,13 @@ export function Shared({ token, lang }: { token: string; lang: Lang }) {
               <label htmlFor="compare" className="outline">{c.compare}</label>
             </div>
             {checked && <p className={checked.ok ? 'verdict-line' : 'verdict-line broken'} role="status">{checked.ok ? c.matches(checked.name) : c.noMatch}</p>}
+            <VerifyPrint
+              lang={lang}
+              match={(print) => {
+                const field = (['cargo', 'container'] as const)[prints.indexOf(print)];
+                return field && intact ? c.verifyFile(o.fingerprint[field]) : null;
+              }}
+            />
           </div>
         </section>
       </ShipmentView>

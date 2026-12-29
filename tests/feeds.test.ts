@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { analyze, parseCsv } from '../src/engine/index.ts';
 import type { CaseInput } from '../src/engine/index.ts';
 import { readCarrier, readTive, toReadings } from '../src/feeds/messages.ts';
-import { firstBroken, seal } from '../src/feeds/seal.ts';
+import { firstBroken, seal, coveredBy, readPrint } from '../src/feeds/seal.ts';
 import { offlineWindow, simulateMessages } from '../src/feeds/simulate.ts';
 import { watchTrip } from '../src/feeds/watch.ts';
 
@@ -79,4 +79,11 @@ test('the seal finds the first changed, removed or added message', async () => {
   assert.equal(await firstBroken(edited, chain), 12);
   assert.equal(await firstBroken(messages.filter((_, i) => i !== 5), chain), 5);
   assert.equal(await firstBroken([...messages, messages[0]!], chain), 40);
+});
+
+test('a pasted fingerprint says how much of the chain it covers', () => {
+  const chain = ['a', 'b', 'c'].map((ch) => ch.repeat(64));
+  assert.equal(readPrint(` SHA-256: ${'C'.repeat(32)}\n${'C'.repeat(32)} `), chain[2]);
+  for (const text of ['', 'abc', 'g'.repeat(64), 'a'.repeat(65)]) assert.equal(readPrint(text), null, text);
+  assert.deepEqual([chain[2]!, chain[0]!, 'd'.repeat(64)].map((p) => coveredBy(p, chain)), [3, 1, 0]);
 });

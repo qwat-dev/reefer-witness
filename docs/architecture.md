@@ -38,6 +38,8 @@ Useful files in `src/app/`:
 | `finder.ts`, `alerts.ts` | The cascade, the search and the alerts, without interface |
 | `metrics.ts` | Key figures and the technical audit: defrost cycles, reception, gaps and drift |
 | `Proof.tsx` | The worked example of the front page |
+| `Audit.tsx` | The technical audit, on the front page and in the carrier's view |
+| `VerifyPrint.tsx` | Checks a SHA-256 fingerprint that someone pastes |
 | `products.ts` | Foods and their published temperatures |
 | `own.ts` | Turns a person's form and files into a case for the engine |
 | `papers.ts` | Documents, contradictions between them, and the check digit of the container number |

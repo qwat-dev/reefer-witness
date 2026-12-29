@@ -27,3 +27,13 @@ export function chileNoticeDeadlines(deliveryDate: string, holidays: string[] = 
   while (new Date(`${visible}T00:00:00Z`).getUTCDay() === 0 || holidays.includes(visible)) visible = addDays(visible, 1);
   return { rule: 'CL-CCOM-1027', visible, hidden: addDays(deliveryDate, 15), delay: addDays(deliveryDate, 60) };
 }
+
+/** Which deadlines have already passed. `today` is a calendar day (YYYY-MM-DD); the last day itself is still on time. */
+export function passedDeadlines({ visible, hidden, delay }: NoticeDeadlines, today: string): Record<'visible' | 'hidden' | 'delay', boolean> {
+  return { visible: today > visible, hidden: today > hidden, delay: today > delay };
+}
+
+/** The calendar day where the person is. */
+export function localDay(now = new Date()): string {
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+}

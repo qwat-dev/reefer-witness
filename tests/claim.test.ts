@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { damageLimit, delayLimit, lossOf, parseAmount } from '../src/app/claim.ts';
+import { sampleCase } from '../src/app/cases.ts';
+import { checkPulp, damageLimit, delayLimit, lossOf, parseAmount, parseTemperature } from '../src/app/claim.ts';
+import { localDay, passedDeadlines } from '../src/engine/index.ts';
 import { carrierExcursions, suggestedKinds, writeNotice } from '../src/app/notice.ts';
 import type { NoticeForm } from '../src/app/notice.ts';
 import { buildOwnCase, guessColumns } from '../src/app/own.ts';
@@ -61,4 +63,32 @@ test('the notice does not blame the carrier for what happened before handover', 
   const before = buildOwnCase({ ...details, handover: '2026-12-04T08:00', sailed: '2026-12-05T08:00', planned: '' }, cargo, null);
   assert.deepEqual(carrierExcursions(before), []);
   assert.ok(!writeNotice(before, { ...form, delay: false }, 'en', 0).includes('in your charge'));
+});
+
+test('a deadline passes the day after, not on its last day', () => {
+  const { deadlines } = sampleCase('01-failure-at-sea')!;
+  assert.deepEqual([deadlines.visible, deadlines.hidden], ['2026-12-16', '2026-12-30']);
+  const on = (day: string) => { const p = passedDeadlines(deadlines, day); return [p.visible, p.hidden, p.delay]; };
+  assert.deepEqual(on('2026-12-16'), [false, false, false]);
+  assert.deepEqual(on('2026-12-29'), [true, false, false]);
+  assert.deepEqual(on('2026-12-30'), [true, false, false]);
+  assert.deepEqual(on('2026-12-31'), [true, true, false]);
+  assert.equal(localDay(new Date(2027, 0, 5, 23, 59)), '2027-01-05');
+});
+
+test('temperatures are read as typed, and never guessed', () => {
+  for (const [text, value] of [['4,7', 4.7], ['-0.5', -0.5], ['−18 °C', -18], ['3', 3]] as const) assert.equal(parseTemperature(text), value, text);
+  for (const text of ['', '-', 'abc', '4.7.1', '400', '40 °F']) assert.equal(parseTemperature(text), null, text);
+});
+
+test('the pulp is compared with the limit, the peak and the recorder at delivery', () => {
+  const { input, analysis, delivery } = sampleCase('01-failure-at-sea')!;
+  const warm = checkPulp(3, input, analysis, delivery);
+  assert.deepEqual([warm.peakC, warm.beyondC, warm.agrees], [4.7, 3, true]);
+  assert.ok(Math.abs(warm.atDeliveryC! + 0.5) < 0.4);
+  assert.deepEqual([checkPulp(-0.5, input, analysis, delivery)].map((c) => [c.beyondC, c.agrees]), [[0, false]]);
+  assert.deepEqual([checkPulp(-3, input, analysis, delivery)].map((c) => [c.beyondC, c.agrees]), [[-2, false]]);
+  assert.equal(checkPulp(3, { ...input, cargo: input.cargo.slice(0, 50) }, analysis, delivery).atDeliveryC, null);
+  const frozen = sampleCase('02-warm-before-handover')!;
+  assert.equal(checkPulp(-30, frozen.input, frozen.analysis, frozen.delivery).beyondC, 0);
 });
