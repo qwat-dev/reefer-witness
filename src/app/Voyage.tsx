@@ -1,4 +1,4 @@
-/** The trip under the chart of the front page: a truck, a crane, a ship and another truck move the container along the dates of the chart. */
+/** The trip at the foot of the chart of the front page: a truck, a crane, a ship and another truck move the container along its dates. */
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DemoCase } from './cases.ts';
@@ -12,12 +12,12 @@ const DAY = 86_400_000;
 const SECONDS: Record<string, number> = { transit: 3, port: 5, sea: 11, arrival: 4, inland: 3 };
 /** The trip slows down while the cargo is out of range. */
 const SLOW = 0.55;
-const HEIGHT = 122;
-const WATER = 96;
+const HEIGHT = 84;
+const WATER = 74;
 /** Heights over the water, in the units of the drawings: the floor of a truck, our place on the ship and the arm of the crane. */
 const TRUCK = -17;
 const SLOT = -45;
-const ARM = -112;
+const ARM = -92;
 /** Colours of the containers on deck, by column from the stern. The gap at the top of the fourth is ours. */
 const STACKS = ['bcba', 'abca', 'cabc', 'bac', 'acbb', 'cbab', 'bca'];
 
@@ -46,11 +46,11 @@ const Truck = () => (
 const Quay = () => (
   <>
     <path className="quay" d="M-400 0V-9H54V0z" />
-    <path className="crane" d={`M-14 -9V${ARM}M14 -9V${ARM}M-14 -56H14M-40 ${ARM}H190M0 ${ARM}V-134L190 ${ARM}M0 -134L-40 ${ARM}`} />
+    <path className="crane" d={`M-14 -9V${ARM}M14 -9V${ARM}M-14 -50H14M-40 ${ARM}H190M0 ${ARM}V-108L190 ${ARM}M0 -108L-40 ${ARM}`} />
   </>
 );
 
-export function Voyage({ shipment, from, to, f, children }: { shipment: DemoCase; from: string; to: string; f: Formatters; children: ReactNode }) {
+export function Voyage({ shipment, f, children }: { shipment: DemoCase; f: Formatters; children: ReactNode }) {
   const v = homeTexts[f.lang].voyage;
   const { legs, cargo, thresholds } = shipment.input;
   const { cargoExcursions, cargoGaps } = shipment.analysis;
@@ -101,8 +101,8 @@ export function Voyage({ shipment, from, to, f, children }: { shipment: DemoCase
   const ended = now >= end;
 
   // The trucks stop and the ship docks at their dates in the chart. Where those are too close, on phones, they move apart.
-  const scale = width < 640 ? 0.36 : 0.52;
-  const x = (t: number) => M.left + ((t - start) / (end - start)) * (width - M.left - M.right);
+  const scale = width < 640 ? 0.34 : 0.44;
+  const x = (t: number) => ((t - start) / (end - start)) * width;
   const room = 156 * scale;
   const gateIn = x(legs[1]!.start);
   const gateOut = x(legs[4]!.start);
@@ -116,10 +116,10 @@ export function Voyage({ shipment, from, to, f, children }: { shipment: DemoCase
   const p = n === 0 || n === 4 ? 0 : n === 1 ? k : n === 3 ? 1 - k : 1;
   const across = part(p, 0.32, 0.68);
   const lift = part(p, 0, 0.32) - part(p, 0.68, 1);
-  const floor = lift > 0 ? mix(across < 1 ? TRUCK : SLOT, ARM + 24, lift) : p < 0.5 ? TRUCK : SLOT;
+  const floor = lift > 0 ? mix(across < 1 ? TRUCK : SLOT, ARM + 23, lift) : p < 0.5 ? TRUCK : SLOT;
   const box = { x: n === 0 ? coming : n === 4 ? leaving : n === 2 ? ship : mix(n === 1 ? gateIn : gateOut, ship, across), w: mix(54, 17, across), h: mix(20, 9.5, across) };
   const under = n === 2 ? mix(1, 0, part(Math.min(k, 1 - k), 0, 0.06)) : n === 0 || n === 4 ? 0 : 1;
-  const tag = WATER + scale * (n === 2 ? mix(-80, -116, under) : mix(TRUCK - 20, -116, n === 1 || n === 3 ? part(p, 0, 0.3) : 0)) - 6;
+  const tag = WATER + scale * (n === 2 ? mix(-80, ARM - 4, under) : mix(TRUCK - 20, ARM - 4, n === 1 || n === 3 ? part(p, 0, 0.3) : 0)) - 6;
 
   const day = v.day(f.number(Math.min(Math.floor((now - start) / DAY) + 1, Math.round((end - start) / DAY))));
   const state = ended ? v.ended(f.hours(metricsOf(shipment.input, shipment.analysis).outMinutes)) : hot ? v.hot : silent ? v.silent : v.stages[leg.id]!;
@@ -128,28 +128,26 @@ export function Voyage({ shipment, from, to, f, children }: { shipment: DemoCase
     <div className="voyage">
       <div className="on-chart">
         {children}
-        <i style={{ left: x(now) }} />
-      </div>
-      <div className="scene" ref={scene}>
-        <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} aria-hidden="true">
-          <g transform={`translate(0 ${WATER}) scale(${scale})`}>
-            <path className="far" d="M0 0V-70L22 -98 41 -78 66 -124 92 -84 108 -96 138 -46 160 -30 178 0z" />
-            <path className="snow" d="M66 -124L79 -104 70 -108 63 -101 55 -104zM22 -98L31 -88.500 23 -90 15 -89z" />
-          </g>
-          <path className="far" transform={`translate(${width} ${WATER}) scale(${scale})`} d="M0 0V-88H-14V-118H-32V-70H-44V-138H-60V-60H-74V-96H-92V-52H-104V-76H-120V-40H-138V0z" />
-          <g transform={`translate(${ship - 14 * scale} ${WATER + 2}) scale(${scale})`}><Ship /></g>
-          <g transform={`translate(${gateIn} ${WATER}) scale(${scale})`}><Quay /></g>
-          <g transform={`translate(${gateOut} ${WATER}) scale(${-scale} ${scale})`}><Quay /></g>
-          {(n === 1 || n === 3) && lift > 0 && <path className="rope" d={`M${box.x - 4 * scale} ${WATER + ARM * scale}V${WATER + (floor - box.h) * scale}M${box.x + 4 * scale} ${WATER + ARM * scale}V${WATER + (floor - box.h) * scale}`} />}
-          <g transform={`translate(${coming} ${WATER}) scale(${scale})`}><Truck /></g>
-          <g transform={`translate(${leaving} ${WATER}) scale(${scale})`}><Truck /></g>
-          <rect className={hot ? 'box ours hot' : 'box ours'} x={box.x - (box.w * scale) / 2} y={WATER + (floor - box.h) * scale} width={box.w * scale} height={box.h * scale} />
-          <rect className="sea" y={WATER} width={width} height={HEIGHT - WATER} />
-          <path className="surface" d={`M0 ${WATER + 5}${'q8 -4 16 0t16 0'.repeat(Math.ceil(width / 32))}`} />
-          <text className="port-name" x="6" y={HEIGHT - 7}>{from}</text>
-          <text className="port-name" x={width - 6} y={HEIGHT - 7} textAnchor="end">{to}</text>
-          {box.x < width && <text className={hot ? 'reading-now hot' : 'reading-now'} x={Math.min(width - 26, Math.max(26, box.x))} y={tag} textAnchor="middle">{silent ? '–' : f.temp(nearest(cargo, now)?.c ?? thresholds.setpointC)}</text>}
-        </svg>
+        <i style={{ left: M.left + x(now) }} />
+        <div className="scene" style={{ left: M.left, right: M.right, bottom: M.bottom }} ref={scene}>
+          <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} aria-hidden="true">
+            <g transform={`translate(0 ${WATER}) scale(${scale})`}>
+              <path className="far" d="M0 0V-70L22 -98 41 -78 66 -124 92 -84 108 -96 138 -46 160 -30 178 0z" />
+              <path className="snow" d="M66 -124L79 -104 70 -108 63 -101 55 -104zM22 -98L31 -88.500 23 -90 15 -89z" />
+            </g>
+            <path className="far" transform={`translate(${width} ${WATER}) scale(${scale} ${scale * 0.8})`} d="M0 0V-88H-14V-118H-32V-70H-44V-138H-60V-60H-74V-96H-92V-52H-104V-76H-120V-40H-138V0z" />
+            <g transform={`translate(${ship - 14 * scale} ${WATER + 2}) scale(${scale})`}><Ship /></g>
+            <g transform={`translate(${gateIn} ${WATER}) scale(${scale})`}><Quay /></g>
+            <g transform={`translate(${gateOut} ${WATER}) scale(${-scale} ${scale})`}><Quay /></g>
+            {(n === 1 || n === 3) && lift > 0 && <path className="rope" d={`M${box.x - 4 * scale} ${WATER + ARM * scale}V${WATER + (floor - box.h) * scale}M${box.x + 4 * scale} ${WATER + ARM * scale}V${WATER + (floor - box.h) * scale}`} />}
+            <g transform={`translate(${coming} ${WATER}) scale(${scale})`}><Truck /></g>
+            <g transform={`translate(${leaving} ${WATER}) scale(${scale})`}><Truck /></g>
+            <rect className={hot ? 'box ours hot' : 'box ours'} x={box.x - (box.w * scale) / 2} y={WATER + (floor - box.h) * scale} width={box.w * scale} height={box.h * scale} />
+            <rect className="sea" y={WATER} width={width} height={HEIGHT - WATER} />
+            <path className="surface" d={`M0 ${WATER + 5}${'q8 -4 16 0t16 0'.repeat(Math.ceil(width / 32))}`} />
+            {box.x < width && <text className={hot ? 'reading-now hot' : 'reading-now'} x={Math.min(width - 26, Math.max(26, box.x))} y={tag} textAnchor="middle">{silent ? '–' : f.temp(nearest(cargo, now)?.c ?? thresholds.setpointC)}</text>}
+          </svg>
+        </div>
       </div>
       <div className="helm">
         <button type="button" className="outline" onClick={() => { if (ended) setNow(start); setPlaying(!playing); }}>{playing ? v.pause : ended ? v.again : now > start ? v.resume : v.play}</button>

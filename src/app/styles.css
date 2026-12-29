@@ -457,14 +457,14 @@ a.outline, a.link { color: inherit; }
 .formats { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 0.86rem; color: var(--muted); }
 .on-chart { position: relative; }
 .on-chart > i { position: absolute; top: 34px; bottom: 58px; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
-.scene { overflow: hidden; margin-top: 6px; }
+.scene { position: absolute; overflow: hidden; pointer-events: none; }
 .scene svg { display: block; }
 .scene .far { fill: var(--rule); }
 .scene .snow { fill: var(--panel); }
 .scene .quay { fill: var(--muted); }
 .scene .crane { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linejoin: round; }
 .scene .rope { fill: none; stroke: var(--ink); }
-.scene .sea { fill: var(--allowed); }
+.scene .sea { fill: var(--allowed); opacity: 0.6; }
 .scene .surface { fill: none; stroke: var(--container); stroke-width: 1.5; opacity: 0.45; }
 .scene .hull { fill: var(--ink); }
 .scene .stripe { fill: none; stroke: var(--cargo); stroke-width: 2.5; }
@@ -476,8 +476,7 @@ a.outline, a.link { color: inherit; }
 .scene .box.c { fill: var(--muted); }
 .scene .box.ours { fill: var(--panel); stroke: var(--ink); }
 .scene .box.ours.hot { fill: var(--cargo); }
-.scene .port-name { fill: var(--ink); font-size: 13px; font-weight: 600; }
-.scene .reading-now { fill: var(--ink); stroke: var(--panel); stroke-width: 5; paint-order: stroke; stroke-linejoin: round; font-size: 15px; font-weight: 660; font-variant-numeric: tabular-nums; }
+.scene .reading-now { fill: var(--ink); stroke: var(--allowed); stroke-width: 4; paint-order: stroke; stroke-linejoin: round; font-size: 15px; font-weight: 660; font-variant-numeric: tabular-nums; }
 .scene .reading-now.hot { fill: var(--cargo); }
 .helm { display: flex; align-items: center; gap: 8px 22px; margin-top: 12px; }
 .helm button { flex: none; min-width: 9.5em; text-align: center; }
@@ -551,7 +550,7 @@ a.outline, a.link { color: inherit; }
   :root[data-side='carrier'] .tag:not(.none) { color: var(--cargo); }
   *, *::before, *::after { transition: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .page { max-width: none; padding: 0; }
-  header, .finder, .fleet, .switch, .replay, .whole, .identity-actions, .to-notice, .back, .share, .file-pick, .verify, .seal > div > button, .on-screen, #pulp .fields,
+  .scene, .on-chart > i, .helm, header, .finder, .fleet, .switch, .replay, .whole, .identity-actions, .to-notice, .back, .share, .file-pick, .verify, .seal > div > button, .on-screen, #pulp .fields,
   details:not([open]), .unfilled, :root:not(.print-notice) #notice { display: none !important; }
   .stage, .columns, .seal { display: block; }
   .stage > .chart { position: static; }

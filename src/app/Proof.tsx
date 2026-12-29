@@ -65,7 +65,7 @@ export function Proof({ side, onSide, f, Go, id }: { side: Side; onSide: (side: 
       <p className="proof-id"><span className="container-number">{item.container}</span> {cargoName(item.cargo, lang)}, {item.from} – {item.to} <AlertTags alerts={item.alerts} lang={lang} /></p>
       <Metrics shipment={shipment} t={t} f={f} />
       <div className="chart-head"><Legend shipment={shipment} t={t} f={f} /></div>
-      <Voyage shipment={shipment} from={item.from} to={item.to} f={f}>
+      <Voyage shipment={shipment} f={f}>
         <Strip live={null} shipment={shipment} domain={[legs[0]!.start, legs.at(-1)!.end]} pins={pins} selected={selected} onSelect={(n) => setSelected(selected === n ? null : n)} t={t} f={f} />
       </Voyage>
       <div className="proof-body" aria-live="polite">
