@@ -88,6 +88,7 @@ aws amplifygen3 deploy -e production
 - **Real:** the analysis, the accounts, the sealing, the links, the legal deadlines and limits, and the published temperature range of each food.
 - **Invented:** the sample shipments, with their readings, ports of call, dates, container, booking, bill of lading, seal and DUS numbers. They follow the usual formats, but no real shipment, company or vessel is represented.
 - **Simulated:** "Replay the trip" generates its messages in the browser. No carrier or device is connected.
+- **Possible, not built:** receiving the container's log from a carrier's API. See [Carrier telemetry](docs/architecture.md#carrier-telemetry).
 
 ## Limits
 

@@ -17,6 +17,12 @@ interface HomeTexts {
   clock: { when: string; what: string; law: string }[];
   stepsTitle: string;
   steps: { title: string; body: string }[];
+  linkTitle: string;
+  linkBody: string;
+  linkNow: string;
+  linkSee: string;
+  carriers: { name: string; body: string }[];
+  linkNote: string;
   findTitle: string;
   findBody: string;
   finds: Record<Alert, { title: string; body: string }>;
@@ -57,6 +63,16 @@ const en: HomeTexts = {
     { title: 'Read both sides', body: 'See what supports your claim, what weakens it and which documents are missing, before the carrier points it out.' },
     { title: 'Notify, estimate and share', body: 'Complete the notice, compare your loss with the legal limits, and send the sealed evidence with a link that you can disable.' },
   ],
+  linkTitle: 'Ready to integrate with your carrier’s API',
+  linkBody: 'If your company has contracted container telemetry from the carrier, Reefer Witness can be integrated with that API to receive the readings without uploading the log by hand.',
+  linkNow: 'The connection is set up for each client, with the access that the carrier gives you. No carrier is connected in this version: meanwhile, upload the log as CSV or Excel.',
+  linkSee: 'See a trip with simulated messages',
+  carriers: [
+    { name: 'Maersk', body: 'Captain Peter, in its package with API integration.' },
+    { name: 'Hapag-Lloyd', body: 'Hapag-Lloyd LIVE, in its API packages.' },
+    { name: 'MSC', body: 'iReefer, in its package with a direct connection by API.' },
+  ],
+  linkNote: 'Services published by each carrier. Reefer Witness is not affiliated with them.',
   findTitle: 'Four alerts worth a look',
   findBody: 'Each one opens a sample container, with invented shipments and the published limits of each food.',
   finds: {
@@ -106,6 +122,16 @@ const es: HomeTexts = {
     { title: 'Revisa los dos lados', body: 'Mira qué respalda tu reclamo, qué lo debilita y qué documentos faltan, antes de que la naviera te lo señale.' },
     { title: 'Avisa, calcula y comparte', body: 'Completa el aviso, compara tu pérdida con los límites legales y envía la evidencia sellada con un enlace que puedes desactivar.' },
   ],
+  linkTitle: 'Preparada para integrarse con la API de tu naviera',
+  linkBody: 'Si tu empresa tiene contratada la telemetría de los contenedores con la naviera, Reefer Witness se puede integrar a esa API para recibir las lecturas sin subir el registro a mano.',
+  linkNow: 'La conexión se configura para cada cliente, con el acceso que le entrega su naviera. Esta versión no tiene ninguna naviera conectada: mientras tanto, sube el registro en CSV o Excel.',
+  linkSee: 'Ver un viaje con mensajes simulados',
+  carriers: [
+    { name: 'Maersk', body: 'Captain Peter, en su paquete con integración por API.' },
+    { name: 'Hapag-Lloyd', body: 'Hapag-Lloyd LIVE, en sus paquetes de API.' },
+    { name: 'MSC', body: 'iReefer, en su paquete con conexión directa por API.' },
+  ],
+  linkNote: 'Servicios publicados por cada naviera. Reefer Witness no está afiliada a ellas.',
   findTitle: 'Cuatro alertas que conviene revisar',
   findBody: 'Cada una abre un contenedor de ejemplo, con embarques inventados y los límites publicados para cada alimento.',
   finds: {

@@ -92,6 +92,20 @@ export function Home({ side, onSide, f, Go }: { side: Side; onSide: (side: Side)
 
       <section className="two">
         <div>
+          <h2>{h.linkTitle}</h2>
+          <p>{h.linkBody}</p>
+        </div>
+        <div>
+          <dl className="trust">
+            {h.carriers.map((x) => <div key={x.name}><dt>{x.name}</dt><dd>{x.body}</dd></div>)}
+          </dl>
+          <p className="link-now">{h.linkNow} <Go to={FINISHED} className="link">{h.linkSee}</Go></p>
+          <p className="help">{h.linkNote}</p>
+        </div>
+      </section>
+
+      <section className="two">
+        <div>
           <h2>{h.findTitle}</h2>
           <p>{h.findBody}</p>
         </div>

@@ -69,6 +69,20 @@ Each Amplify environment has its own database. The repository holds the structur
 
 `spa_fallback` in `amplify.jsonc` serves the app on all of them. The first addresses, such as `/?case=own`, still work.
 
+## Carrier telemetry
+
+Today the container's log is uploaded as a file. Some carriers also deliver it through an API to customers who contract that service:
+
+| Carrier | Service | API, as published by the carrier |
+| --- | --- | --- |
+| Maersk | [Captain Peter](https://www.maersk.com/news/articles/2023/03/17/maersk-launches-api-integrated-reefer-solution-with-shareable-datalog) | The Integrated package pushes the temperature log to the customer's system |
+| Hapag-Lloyd | [Hapag-Lloyd LIVE](https://www.hapag-lloyd.com/en/services-information/cargo-fleet/container-monitoring/hapag-lloyd-live-faq.html) | Data through its API Portal |
+| MSC | [iReefer](https://www.msc.com/en/newsroom/press-releases/2025/february/msc-launches-ireefer) | The Ultimate package connects directly with the customer's system |
+
+**Built:** `src/feeds/messages.ts` validates messages in one neutral format, removes repeats and turns them into the same readings that the engine takes from a file. "Replay the trip" exercises it with simulated messages.
+
+**Missing for a real connection:** a server endpoint that receives or fetches the messages, the customer's credentials stored as Amplify secrets, a table for the messages, and a translation from each carrier's format to the neutral one. The last piece needs a customer with a contract. None of these carriers is a partner of this project.
+
 ## Decisions
 
 **Sample alerts are declared, then proven.** The list must not generate 364 trips to show their alerts, so each trip declares its own. A test generates every one and fails if the engine finds anything else.

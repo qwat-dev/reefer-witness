@@ -428,6 +428,7 @@ a.outline, a.link { color: inherit; }
 .kinds-list a { flex: none; font-variant-numeric: tabular-nums; }
 .home dl.trust { display: block; margin: 0; border: 0; }
 .trust > div { padding: 16px 0; border-top: 1px solid var(--rule); }
+.home .link-now { margin: 16px 0 10px; }
 .trust dt, .trust dd { padding: 0; border: 0; text-align: left; }
 .trust dt { font-size: 1.07rem; font-weight: 640; }
 .trust dd { margin-top: 4px; font-weight: 400; color: var(--muted); max-width: 64ch; }
