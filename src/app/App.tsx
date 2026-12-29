@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Finding, Reading } from '../engine/index.ts';
 import { demoCases } from './cases.ts';
 import type { DemoCase } from './cases.ts';
+import { Logo } from './Logo.tsx';
 import { linePath, Strip } from './Strip.tsx';
 import type { Domain } from './Strip.tsx';
 import { formatters, texts } from './text.ts';
@@ -147,10 +148,7 @@ export function App() {
     <div className="page">
       <header>
         <span className="brand">
-          <svg viewBox="4 3 56 59" aria-hidden="true">
-            <path d="M18 19H8V58H56V19H46" />
-            <path className="rise" d="M15.5 45H22L32 7L42 45H48.5" />
-          </svg>
+          <Logo />
           Reefer Witness
         </span>
         <div className="langs" role="group" aria-label={t.language}>
