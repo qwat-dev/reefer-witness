@@ -58,3 +58,15 @@ In Chile, the [SAG](https://www.sag.gob.cl/ambitos-de-accion/exportaciones) cert
 ## Message formats
 
 "Replay the trip" simulates two sources. The recorder's messages follow the payload that [Tive documents](https://developers.tive.com/docs/data-structures); this project is not affiliated with Tive. The container's messages use a neutral format of this project (`src/feeds/messages.ts`), because carriers share theirs only with contract customers. Each message is sealed together with the one before it (`src/feeds/seal.ts`).
+
+## Voyage times of the samples
+
+The sailings are invented. Their length, from departure to delivery, follows published transits where one was found (consulted on 29 December 2026). Real transits change with the carrier, the season and the ports of call. These times never affect the analysis of your own container.
+
+| Destination from Chile | In the samples | Basis |
+| --- | --- | --- |
+| Shanghai | 23–24 days | [CMA CGM Cherry Express](https://www.portalfruticola.com/noticias/2025/09/25/cma-cgm-cherry-express/): 23 days |
+| Hong Kong | 23 days | [ONE Cherry Express](https://www.portalfruticola.com/?p=609253): 23 days |
+| Rotterdam | 28 days | [Fluent Cargo](https://fluentcargo.com/routes/santiago-cl/rotterdam-nl): about 26 days on a direct service |
+| Philadelphia | 18 days | [SeaLand](https://www.freshplaza.com/article/9190192/sealand-reduces-transit-time-between-chile-and-the-us-for-table-grapes): 18 days. [Fluent Cargo](https://www.fluentcargo.com/routes/santiago-cl/philadelphia-us): about 20 |
+| Yokohama, Busan, Veracruz, Balboa, Buenaventura, Callao | 28–32, 30, 15, 8, 7 and 5 days | Estimates. No published transit was confirmed |

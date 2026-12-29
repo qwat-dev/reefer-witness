@@ -28,7 +28,7 @@ export interface Trip {
   to: string;
   /** Start of loading. */
   start: number;
-  /** Planned days at sea. Invented. */
+  /** Planned days from departure to delivery. The sailing itself is invented. */
   days: number;
   delayDays: number;
   /** What the engine finds in the readings. A test checks it for every trip. */
@@ -151,7 +151,8 @@ const PORTS: Record<string, string> = {
   'San Antonio': 'SAI', Valparaíso: 'VAP', 'San Vicente': 'SVE', 'Punta Arenas': 'PUQ',
   Shanghai: 'SHA', 'Hong Kong': 'HKG', Yokohama: 'YOK', Busan: 'PUS', Rotterdam: 'RTM', Philadelphia: 'PHL', Veracruz: 'VER', Callao: 'CLL', Balboa: 'BLB', Buenaventura: 'BUN',
 };
-const DAYS: Record<string, number> = { Shanghai: 24, 'Hong Kong': 26, Yokohama: 28, Busan: 30, Rotterdam: 28, Philadelphia: 14, Veracruz: 15, Callao: 5, Balboa: 8, Buenaventura: 7 };
+/** Days from departure to delivery. Shanghai, Hong Kong, Rotterdam and Philadelphia follow published transits; the rest are estimates. See docs/rules-and-sources.md. */
+const DAYS: Record<string, number> = { Shanghai: 24, 'Hong Kong': 23, Yokohama: 28, Busan: 30, Rotterdam: 28, Philadelphia: 18, Veracruz: 15, Callao: 5, Balboa: 8, Buenaventura: 7 };
 const ROUTES: Record<Group, { from: string[]; to: string[] }> = {
   fruit: { from: ['San Antonio', 'Valparaíso'], to: ['Shanghai', 'Rotterdam', 'Philadelphia', 'Hong Kong'] },
   vegetables: { from: ['San Antonio', 'Valparaíso'], to: ['Rotterdam', 'Veracruz', 'Philadelphia'] },
