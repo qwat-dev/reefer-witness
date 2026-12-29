@@ -60,6 +60,7 @@ export interface ClaimTexts {
   sharedIntro: string;
   sharedGone: string;
   opening: string;
+  sealedCase: string;
   home: string;
   integrity: string;
   integrityHelp: string;
@@ -131,6 +132,7 @@ const en: ClaimTexts = {
   sharedIntro: 'You received a read-only copy. It shows the records as they were sealed, without the sender’s own assessment.',
   sharedGone: 'This link does not work. It may have expired, or the sender disabled it.',
   opening: 'Opening the sealed case',
+  sealedCase: 'Sealed case',
   home: 'Go to Reefer Witness',
   integrity: 'Has anything changed?',
   integrityHelp: 'This browser recalculated the SHA-256 fingerprint of the files it received and compared it with the one sealed on that date.',
@@ -202,6 +204,7 @@ const es: ClaimTexts = {
   sharedIntro: 'Recibiste una copia de solo lectura. Muestra los registros tal como se sellaron, sin la evaluación propia de quien los envía.',
   sharedGone: 'Este enlace no funciona. Puede haber vencido, o quien lo envió lo desactivó.',
   opening: 'Abriendo el caso sellado',
+  sealedCase: 'Caso sellado',
   home: 'Ir a Reefer Witness',
   integrity: '¿Cambió algo?',
   integrityHelp: 'Este navegador volvió a calcular la huella SHA-256 de los archivos recibidos y la comparó con la que se selló en esa fecha.',

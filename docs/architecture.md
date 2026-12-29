@@ -25,7 +25,7 @@ The analysis runs entirely in the browser. The backend is only involved when som
 | `src/app/` | The React interface |
 | `src/feeds/` | The simulated messages behind "Replay the trip" |
 | `migrations/` | The database, one file per change |
-| `cases/` | The four sample shipments, built by `scripts/generate-cases.ts` |
+| `cases/` | Files of the four samples told in the user guide, written by `scripts/generate-cases.ts` |
 | `tests/` | Tests for the engine, the forms, the notice, the estimate and the Excel reader |
 | `scripts/check-backend.ts` | Tests privacy, sealing and links against a running backend |
 
@@ -33,19 +33,22 @@ Useful files in `src/app/`:
 
 | File | Purpose |
 | --- | --- |
+| `address.ts` | The address of each page |
+| `trips.ts`, `cases.ts` | The 364 sample containers: a light index, and readings generated when one is opened |
+| `finder.ts`, `alerts.ts` | The cascade, the search and the alerts, without interface |
 | `products.ts` | Foods and their published temperatures |
 | `own.ts` | Turns a person's form and files into a case for the engine |
 | `papers.ts` | Documents, contradictions between them, and the check digit of the container number |
 | `notice.ts`, `claim.ts` | The notice to the carrier and the legal limits |
 | `xlsx.ts` | Reads Excel workbooks without a library |
 | `backend.ts` | Every call to Amplify. Its SDK loads only when needed |
-| `text.ts`, `ownText.ts`, `claimText.ts` | All wording, in English and Spanish |
+| `text.ts`, `ownText.ts`, `claimText.ts`, `finderText.ts`, `homeText.ts` | All wording, in English and Spanish |
 
 ## Database
 
 | Table | Contents |
 | --- | --- |
-| `saved_cases` | Name, form details, the original CSV text, two fingerprints and the sealing date |
+| `saved_cases` | Name, form details, the original CSV text, two fingerprints, the sealing date and the alerts for searching |
 | `case_shares` | One link per case: a random token and an expiry date |
 
 - A trigger, `seal_saved_case`, computes the fingerprints and the date on insert. The client has no permission to write those columns.
@@ -54,7 +57,23 @@ Useful files in `src/app/`:
 
 Each Amplify environment has its own database. The repository holds the structure, never the data.
 
+## Addresses
+
+| Address | Page |
+| --- | --- |
+| `/` | Front page |
+| `/RWSU4829157` | A sample container |
+| `/analyze` | A person's own container and saved cases |
+| `/login`, `/signup` | Account |
+| `/shared#<token>` | A sealed case opened from a link |
+
+`spa_fallback` in `amplify.jsonc` serves the app on all of them. The first addresses, such as `/?case=own`, still work.
+
 ## Decisions
+
+**Sample alerts are declared, then proven.** The list must not generate 364 trips to show their alerts, so each trip declares its own. A test generates every one and fails if the engine finds anything else.
+
+**The alerts of a saved case come from the browser.** They only help its owner search. The evidence is the sealed files, and a shared link never includes the alerts.
 
 **Fixed rules instead of a language model.** Someone will challenge the result, so the same files must always give the same answer, and each finding must point to its readings.
 

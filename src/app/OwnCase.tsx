@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import { csvHeaders } from '../engine/index.ts';
 import { Account } from './Account.tsx';
-import { BackendError, currentUser, hasBackend, openCase, saveCase } from './backend.ts';
+import { alertsOf } from './alerts.ts';
+import { BackendError, hasBackend, openCase, saveCase } from './backend.ts';
 import type { BackendProblem, SavedCaseFiles, User } from './backend.ts';
 import { sampleFiles } from './cases.ts';
 import type { DemoCase } from './cases.ts';
@@ -43,6 +44,8 @@ interface Draft {
   files: Record<FileField, PickedFile | null>;
 }
 interface Result {
+  /** New for each analysis, so sealing one does not clear what the person wrote below it. */
+  id: string;
   shipment: DemoCase;
   details: OwnDetails;
   cargoCsv: string;
@@ -65,16 +68,16 @@ const emptyDraft: Draft = {
 const picked = (name: string, text: string): PickedFile => ({ name, text, columns: guessColumns(text) });
 
 function sampleDraft(): Draft {
-  const { meta, cargo, container, papers } = sampleFiles;
-  const [packhouse, port, sea] = meta.legs;
+  const { cargo, container, papers, legs, thresholds, product, from, to } = sampleFiles();
+  const [packhouse, port, sea] = legs;
   const local = (iso: string) => iso.slice(0, 16);
   return {
-    product: meta.product, productName: '', from: meta.from, to: meta.to, offset: 'Z',
+    product, productName: '', from, to, offset: 'Z',
     // The promised dates are invented, like the rest of the sample.
     dates: { loaded: local(packhouse!.start), handover: local(port!.start), sailed: local(sea!.start), delivered: local(sea!.end), plannedSailing: '2026-11-21T12:00', planned: '2026-12-11T20:00' },
     transit: '20',
     papers,
-    setpoint: String(meta.thresholds.setpointC), tolerance: String(meta.thresholds.toleranceC),
+    setpoint: String(thresholds.setpointC), tolerance: String(thresholds.toleranceC),
     files: { cargo: picked('cargo.csv', cargo), container: picked('container.csv', container) },
   };
 }
@@ -169,7 +172,9 @@ function FileInput({ field, file, onFile, onError, o }: {
   );
 }
 
-export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side; onSide: (side: Side) => void; active: boolean }) {
+export function OwnCase({ lang, side, onSide, user, onUser }: {
+  lang: Lang; side: Side; onSide: (side: Side) => void; user: User | null | undefined; onUser: (user: User | null) => void;
+}) {
   const o = ownTexts[lang];
   const f = formatters(lang);
   const [draft, setDraft] = useState(emptyDraft);
@@ -179,20 +184,9 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<BackendProblem | null>(null);
-  /** Undefined until the session has been checked. */
-  const [user, setUser] = useState<User | null | undefined>(undefined);
   const listed = productOf(draft.product);
   const top = useRef<HTMLDivElement>(null);
   const t = ownCaseTexts(texts[lang], lang, result?.shipment ?? null);
-
-  useEffect(() => {
-    if (!active || !hasBackend || user !== undefined) return;
-    let current = true;
-    currentUser().then((u) => current && setUser(u), () => current && setUser(null));
-    return () => {
-      current = false;
-    };
-  }, [active, user]);
 
   const change = (part: Partial<Draft>) => setDraft((d) => ({ ...d, ...part }));
   const setFile = (field: FileField, file: PickedFile | null) => setDraft((d) => ({ ...d, files: { ...d.files, [field]: file } }));
@@ -206,7 +200,7 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
     try {
       const details = detailsOf(next, cargo);
       const containerCsv = next.files.container?.text ?? null;
-      setResult({ shipment: buildOwnCase(details, cargo.text, containerCsv), details, cargoCsv: cargo.text, containerCsv });
+      setResult({ id: crypto.randomUUID(), shipment: buildOwnCase(details, cargo.text, containerCsv), details, cargoCsv: cargo.text, containerCsv });
       setError('');
       setProblem(null);
       top.current?.scrollIntoView({ block: 'start' });
@@ -227,7 +221,7 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
 
   const fail = (e: unknown) => {
     const code = e instanceof BackendError ? e.problem : 'UNKNOWN';
-    if (code === 'SIGNED_OUT') setUser(null);
+    if (code === 'SIGNED_OUT') onUser(null);
     setProblem(code);
   };
 
@@ -237,7 +231,7 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
     setSaving(true);
     setProblem(null);
     try {
-      setSaved(await saveCase(name.trim(), result.details, result.cargoCsv, result.containerCsv));
+      setSaved(await saveCase({ name: name.trim(), details: result.details, cargo_csv: result.cargoCsv, container_csv: result.containerCsv, alerts: alertsOf(result.shipment.analysis) }));
     } catch (error) {
       fail(error);
     } finally {
@@ -253,14 +247,14 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
   }
 
   const account = hasBackend && (
-    <Account o={o} f={f} user={user} onUser={setUser} onOpen={open} onDeleted={(id) => setSaved((s) => (s?.id === id ? null : s))} listVersion={saved?.id ?? ''} />
+    <Account o={o} f={f} user={user} onUser={onUser} onOpen={open} onDeleted={(id) => setSaved((s) => (s?.id === id ? null : s))} listVersion={saved?.id ?? ''} />
   );
 
   if (result) {
     return (
       <div ref={top}>
         <button type="button" className="outline back" onClick={() => setResult(null)}>{o.edit}</button>
-        <ShipmentView key={`${result.shipment.delivery}${saved?.id ?? ''}`} shipment={result.shipment} sample={false} side={side} onSide={onSide} t={t} o={o} f={f}>
+        <ShipmentView key={result.id} shipment={result.shipment} sample={false} side={side} onSide={onSide} t={t} o={o} f={f}>
           {hasBackend && (
             <section className="seal">
               <div>

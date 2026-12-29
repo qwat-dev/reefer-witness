@@ -30,6 +30,7 @@ Whoever administers the AWS account can access the database directly. The seal p
 - `shared_case` is the only function with elevated rights. It takes an exact token, ignores expired ones and never returns the owner.
 - Tokens are random 122-bit values made by the database.
 - The publishable key in the browser identifies the app. It grants nothing by itself.
+- The published page carries a content security policy: it runs only its own scripts and connects only to its own backend.
 
 ## How it is tested
 
@@ -38,6 +39,7 @@ Whoever administers the AWS account can access the database directly. The seal p
 - another user reads, deletes or shares the case, or disables its link;
 - the owner edits a sealed case or chooses the expiry of a link;
 - a client sets the date, a fingerprint or the owner;
+- a shared link shows the owner's alerts;
 - a visitor reads the tables, lists links, or opens a disabled link or an unknown token.
 
 It creates two users, so never run it on production:

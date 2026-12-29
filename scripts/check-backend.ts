@@ -22,7 +22,7 @@ async function person(tag: string) {
 const a = await person('a');
 const b = await person('b');
 const cargo = '\uFEFFtime,temp °C\r\n2026-12-15 08:30,1\r\n';
-const row = { name: 'Check', details: { from: 'A' }, cargo_csv: cargo, container_csv: null };
+const row = { name: 'Check', details: { from: 'A' }, cargo_csv: cargo, container_csv: null, alerts: ['temperature', 'delay'] };
 
 const saved = await a.from('saved_cases').insert(row).select('*').single();
 assert.equal(saved.error, null, saved.error?.message);
@@ -41,6 +41,7 @@ try {
     assert.ok((await a.from('saved_cases').insert({ ...row, ...forged })).error, `the client cannot set ${Object.keys(forged)[0]}`);
   }
   assert.ok((await a.from('saved_cases').insert({ ...row, name: '  ' })).error, 'a blank name is refused');
+  assert.ok((await a.from('saved_cases').insert({ ...row, alerts: ['anything'] })).error, 'an unknown alert is refused');
 
   // The link: only the owner creates it, anyone with it reads that case, and deleting it closes the door.
   const visitor = createClientFromEnv();
@@ -54,6 +55,7 @@ try {
   assert.equal((await b.from('case_shares').select('token')).data?.length, 0, 'another user cannot list links');
   const [seen] = (await open(link.token)).data ?? [];
   assert.equal(seen?.cargo_csv, cargo, 'the link opens the sealed file');
+  assert.ok(!('alerts' in seen!), 'the link does not show the owner’s assessment');
   assert.ok(!('owner_id' in seen!) && !('id' in seen!), 'the link does not say who owns the case');
   assert.equal((await open(crypto.randomUUID())).data?.length, 0, 'another token opens nothing');
   assert.equal((await b.from('case_shares').delete().eq('id', link.id).select('id')).data?.length, 0, 'another user cannot disable it');

@@ -1,4 +1,6 @@
 /** Accounts and saved cases, on the Amplify backend. The SDK loads only when someone opens this part of the app. */
+import type { Alert } from './alerts.ts';
+import type { FleetItem } from './finder.ts';
 import type { OwnDetails } from './own.ts';
 
 export interface User {
@@ -95,10 +97,21 @@ export async function signOut(): Promise<void> {
   check(error);
 }
 
-export async function listCases(): Promise<SavedCase[]> {
-  const { data, error } = await (await backend()).from('saved_cases').select('id, name, sealed_at').order('sealed_at', { ascending: false });
+/** A saved case as the list shows it. */
+export type ListedCase = SavedCase & FleetItem;
+
+/** Older cases may lack some of these values. */
+type ListedRow = SavedCase & { alerts: Alert[] | null } & Record<'product' | 'productName' | 'from' | 'to' | 'container' | 'booking' | 'billOfLading' | 'vessel', string | null>;
+const LISTED = `id, name, sealed_at, alerts, product:details->>product, productName:details->>productName, from:details->>from, to:details->>to, ${
+  ['container', 'booking', 'billOfLading', 'vessel'].map((r) => `${r}:details->papers->references->>${r}`).join(', ')}`;
+
+export async function listCases(): Promise<ListedCase[]> {
+  const { data, error } = await (await backend()).from('saved_cases').select(LISTED).order('sealed_at', { ascending: false });
   check(error);
-  return (data ?? []) as unknown as SavedCase[];
+  return ((data ?? []) as unknown as ListedRow[]).map(({ id, name, sealed_at, alerts, product, productName, from, to, container, booking, billOfLading, vessel }) => ({
+    id, name, sealed_at, alerts, noticeBy: null, cargo: { product: product ?? '', productName: productName ?? '' },
+    from: from ?? '', to: to ?? '', container: container ?? '', booking: booking ?? '', billOfLading: billOfLading ?? '', vessel: vessel ?? '',
+  }));
 }
 
 const FILES = 'id, name, sealed_at, details, cargo_csv, container_csv, cargo_sha256, container_sha256';
@@ -110,8 +123,7 @@ export async function openCase(id: string): Promise<SavedCaseFiles> {
 }
 
 /** The database answers with the fingerprints and the date it set. */
-export async function saveCase(name: string, details: OwnDetails, cargoCsv: string, containerCsv: string | null): Promise<SavedCaseFiles> {
-  const row = { name, details, cargo_csv: cargoCsv, container_csv: containerCsv };
+export async function saveCase(row: { name: string; details: OwnDetails; cargo_csv: string; container_csv: string | null; alerts: Alert[] }): Promise<SavedCaseFiles> {
   const { data, error } = await (await backend()).from('saved_cases').insert(row).select(FILES).single();
   check(error);
   return data as unknown as SavedCaseFiles;

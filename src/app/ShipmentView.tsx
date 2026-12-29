@@ -73,7 +73,7 @@ function useReplay([start, end]: Domain) {
   };
 }
 
-function wording({ code, data }: Finding, side: Side, t: Texts, f: Formatters) {
+export function wording({ code, data }: Finding, side: Side, t: Texts, f: Formatters) {
   return t.findings[code]({
     peak: f.temp(Number(data.peakC ?? 0)),
     hours: f.hours(Number(data.minutes ?? 0)),
@@ -104,6 +104,22 @@ function FindingRow({ finding, number, side, open, onOpen, t, f }: {
         )}
       </button>
     </li>
+  );
+}
+
+export function SideSwitch({ side, onSide, t }: { side: Side; onSide: (side: Side) => void; t: Texts }) {
+  return (
+    <fieldset className="switch">
+      <legend>{t.sideLabel}</legend>
+      <div>
+        {(['exporter', 'carrier'] as const).map((s) => (
+          <label key={s}>
+            <input type="radio" name="side" checked={side === s} onChange={() => onSide(s)} />
+            <span>{t.sides[s]}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -227,17 +243,7 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
             </>
           )}
         </div>
-        {now === null && !shared && <fieldset className="switch">
-          <legend>{t.sideLabel}</legend>
-          <div>
-            {(['exporter', 'carrier'] as const).map((s) => (
-              <label key={s}>
-                <input type="radio" name="side" checked={side === s} onChange={() => onSide(s)} />
-                <span>{t.sides[s]}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>}
+        {now === null && !shared && <SideSwitch side={side} onSide={onSide} t={t} />}
       </div>
 
       <div className="stage">
@@ -331,11 +337,12 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
       {(now === null || !feed) && (
         <>
       <PapersReport papers={shipment.papers} product={shipment.cargo.product} codes={codes} problems={shipment.paperProblems} shared={!!shared} o={o} f={f} />
-      {side === 'exporter' && !shared && (
-        <>
+      {/* Stays mounted, so reading the evidence as the carrier does not clear what the person wrote. */}
+      {!shared && (
+        <div hidden={side !== 'exporter'}>
           <Notice shipment={shipment} f={f} />
           <Amount shipment={shipment} f={f} />
-        </>
+        </div>
       )}
       {feed ? <Seal feed={feed} t={t} f={f} /> : children}
       <details className="table">

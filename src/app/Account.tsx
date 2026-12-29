@@ -1,7 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { BackendError, deleteCase, listCases, requestReset, resetPassword, signIn, signOut, signUp } from './backend.ts';
-import type { BackendProblem, SavedCase, User } from './backend.ts';
+import type { BackendProblem, ListedCase, User } from './backend.ts';
+import { AlertTags, FleetFilter } from './Finder.tsx';
+import { hasAlert, hasText } from './finder.ts';
+import type { AlertFilter } from './finder.ts';
+import { finderTexts } from './finderText.ts';
+import { cargoName } from './products.ts';
 import type { OwnTexts } from './ownText.ts';
 import type { Formatters } from './text.ts';
 
@@ -13,8 +18,8 @@ type Mode = 'create' | 'signIn' | 'forgot' | 'sent' | 'reset';
 const linkToken = new URLSearchParams(location.search).get('token');
 let linkUsed = false;
 
-function SignInForm({ o, onUser }: { o: OwnTexts; onUser: (user: User | null) => void }) {
-  const [mode, setMode] = useState<Mode>(() => (linkToken !== null && !linkUsed ? 'reset' : 'create'));
+function SignInForm({ o, onUser, start }: { o: OwnTexts; onUser: (user: User | null) => void; start: Mode }) {
+  const [mode, setMode] = useState<Mode>(() => (linkToken !== null && !linkUsed ? 'reset' : start));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +41,7 @@ function SignInForm({ o, onUser }: { o: OwnTexts; onUser: (user: User | null) =>
     setProblem(null);
     try {
       if (mode === 'forgot') {
-        await requestReset(email.trim(), `${location.origin}/?case=own&lang=${document.documentElement.lang}`);
+        await requestReset(email.trim(), `${location.origin}/login`);
         go('sent');
       } else if (mode === 'reset') {
         await resetPassword(linkToken!, password);
@@ -101,14 +106,18 @@ interface Props {
   f: Formatters;
   user: User | null | undefined;
   onUser: (user: User | null) => void;
-  onOpen: (id: string) => Promise<void>;
-  onDeleted: (id: string) => void;
+  /** Without these, the person only signs in here. */
+  onOpen?: (id: string) => Promise<void>;
+  onDeleted?: (id: string) => void;
   /** Changes when the list must be read again. */
-  listVersion: string;
+  listVersion?: string;
+  start?: Mode;
 }
 
-export function Account({ o, f, user, onUser, onOpen, onDeleted, listVersion }: Props) {
-  const [cases, setCases] = useState<SavedCase[] | null>(null);
+export function Account({ o, f, user, onUser, onOpen, onDeleted, listVersion, start = 'create' }: Props) {
+  const [cases, setCases] = useState<ListedCase[] | null>(null);
+  const [text, setText] = useState('');
+  const [alert, setAlert] = useState<AlertFilter>('all');
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<BackendProblem | null>(null);
@@ -151,10 +160,11 @@ export function Account({ o, f, user, onUser, onOpen, onDeleted, listVersion }: 
       <section>
         <h2>{o.account}</h2>
         <p className="help">{problem ? o.backend[problem] : o.accountHelp}</p>
-        <SignInForm o={o} onUser={onUser} />
+        <SignInForm o={o} onUser={onUser} start={start} />
       </section>
     );
   }
+  const shown = cases?.filter((c) => hasText(c, text) || c.name.toLowerCase().includes(text.trim().toLowerCase())).filter((c) => hasAlert(c, alert)) ?? [];
   return (
     <section>
       <h2>{o.savedCases}</h2>
@@ -166,8 +176,11 @@ export function Account({ o, f, user, onUser, onOpen, onDeleted, listVersion }: 
       {!cases && !problem && <p className="help" role="status">{o.working}</p>}
       {cases?.length === 0 && <p className="empty">{o.noSaved}</p>}
       {cases && cases.length > 0 && (
+        <>
+        {cases.length > 1 && <FleetFilter items={cases} text={text} alert={alert} onText={setText} onAlert={setAlert} lang={f.lang} />}
+        {shown.length === 0 && <p className="empty">{finderTexts[f.lang].nothing}</p>}
         <ul className="saved">
-          {cases.map((c) => (
+          {shown.map((c) => (
             <li key={c.id}>
               {asking === c.id ? (
                 <div>
@@ -177,16 +190,18 @@ export function Account({ o, f, user, onUser, onOpen, onDeleted, listVersion }: 
                       await deleteCase(c.id);
                       setCases((list) => list?.filter((x) => x.id !== c.id) ?? null);
                       setAsking(null);
-                      onDeleted(c.id);
+                      onDeleted?.(c.id);
                     })}>{o.del}</button>
                     <button type="button" className="link" onClick={() => setAsking(null)}>{o.keep}</button>
                   </div>
                 </div>
               ) : (
                 <>
-                  <button type="button" className="saved-open" aria-label={o.open(c.name)} disabled={busy} onClick={() => run(() => onOpen(c.id))}>
+                  <button type="button" className="saved-open" aria-label={o.open(c.name)} disabled={busy} onClick={() => run(async () => onOpen?.(c.id))}>
                     <span>{c.name}</span>
+                    {(c.container || c.cargo.product) && <small>{[c.container.toUpperCase(), cargoName(c.cargo, f.lang)].filter(Boolean).join(', ')}</small>}
                     <small>{o.sealedAt(f.moment(Date.parse(c.sealed_at)))}</small>
+                    <AlertTags alerts={c.alerts} lang={f.lang} />
                   </button>
                   <button type="button" className="link" aria-label={`${o.del} ${c.name}`} onClick={() => setAsking(c.id)}>{o.del}</button>
                 </>
@@ -194,6 +209,7 @@ export function Account({ o, f, user, onUser, onOpen, onDeleted, listVersion }: 
             </li>
           ))}
         </ul>
+        </>
       )}
       <p className="help">{o.signedInAs(user.email)}</p>
       <button type="button" className="link" disabled={busy} onClick={() => run(async () => {

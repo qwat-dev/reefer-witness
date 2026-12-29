@@ -2,16 +2,33 @@
 
 The app works in English and Spanish, by keyboard and on phones. The samples, the analysis, the notice and the estimate need no account.
 
+## Find a container
+
+**Examples** opens the sample containers: 28 products, each with ten trips without alerts and three with a problem.
+
+- Choose the type of food, the product and the destination. Each choice narrows the next one, and the last list holds the containers that remain.
+- **Containers with alerts** opens the list. Filter it by alert, or search by container number, booking, bill of lading, vessel, product or port.
+- Each alert shows the first legal deadline that it starts.
+
+| Alert | Meaning |
+| --- | --- |
+| Temperature | The cargo left its allowed range |
+| Delay | The cargo departed or arrived more than a day late, or exceeded the agreed transit |
+| Sensors disagree | The recorder warmed up and the container's log did not |
+| Missing readings | There are gaps in the records |
+
+Every container has its own address, such as `/RWSU4829157`, so you can bookmark it or go back to it.
+
 ## Read a sample
 
-Each tab is one shipment:
+Four of the samples tell a story step by step:
 
 | Sample | What happens | What it teaches |
 | --- | --- | --- |
-| Cherries | The cooling fails at sea and both records show it | A claim that holds |
-| Frozen salmon | It was loaded too warm | The failure came before the carrier had the cargo |
-| Lemons | The recorder warms up at the port and the container's log does not | Evidence that can be disputed |
-| Chilled pork | It never lost its cold, but arrived 12 days late | A claim for delay |
+| `RWSU4829157`, cherries | The cooling fails at sea and both records show it | A claim that holds |
+| `RWSU6130472`, frozen salmon | It was loaded too warm | The failure came before the carrier had the cargo |
+| `RWSU2705861`, lemons | The recorder warms up at the port and the container's log does not | Evidence that can be disputed |
+| `RWSU9053214`, chilled pork | It never lost its cold, but arrived 12 days late | A claim for delay |
 
 - The **red** line is the recorder that travelled with the cargo. The **blue** line is the air returning to the container unit. The shaded band is the allowed range.
 - The bar above the chart shows who held the cargo at each stage.
@@ -53,7 +70,7 @@ Enter what the cargo should have sold for, what it sold for, and the figures tha
 ## Seal and share
 
 1. Sign in or create an account, then choose **Save and seal**. The database stores the files, computes their SHA-256 fingerprints and sets the date.
-2. A sealed case can be opened again or deleted, never edited. An account holds up to 20.
+2. A sealed case can be opened again or deleted, never edited. An account holds up to 20. With two or more, you can search them by text or by alert.
 3. **Create a link** lets someone without an account see the evidence. It lasts 90 days and you can disable it before then.
 
-The shared page shows the files, dates, references and document details, including the contract number. It leaves out your email, your weak points and the amounts, but anyone with the files can analyze them. The person who opens it can also check that a file they received separately is identical to the sealed one.
+The shared page shows the files, dates, references and document details, including the contract number. It leaves out your email, your alerts, your weak points and the amounts, but anyone with the files can analyze them. The person who opens it can also check that a file they received separately is identical to the sealed one.

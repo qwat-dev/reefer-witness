@@ -13,10 +13,10 @@ import { ShipmentView } from './ShipmentView.tsx';
 import { formatters, texts } from './text.ts';
 import type { Lang } from './text.ts';
 
-const TOKEN = /^#shared=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
+const TOKEN = /^#(?:shared=)?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
 /** The token travels after "#", which browsers never send to a server or to other sites. */
 export const sharedToken = (): string | null => TOKEN.exec(location.hash)?.[1] ?? null;
-const linkFor = (token: string, lang: Lang) => `${location.origin}/?lang=${lang}#shared=${token}`;
+const linkFor = (token: string) => `${location.origin}/shared#${token}`;
 
 const problemOf = (e: unknown): BackendProblem => (e instanceof BackendError ? e.problem : 'UNKNOWN');
 
@@ -28,21 +28,23 @@ export function SharePanel({ caseId, lang }: { caseId: string; lang: Lang }) {
   const [share, setShare] = useState<Share | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<BackendProblem | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let current = true;
+    setProblem(null);
     shareOf(caseId).then((s) => current && setShare(s), (e) => current && setProblem(problemOf(e)));
     return () => {
       current = false;
     };
-  }, [caseId]);
+  }, [caseId, attempt]);
 
   async function run(action: () => Promise<Share | null>) {
     if (busy) return;
     setBusy(true);
     setProblem(null);
-    setCopied(false);
+    setCopied(null);
     try {
       setShare(await action());
     } catch (e) {
@@ -56,16 +58,18 @@ export function SharePanel({ caseId, lang }: { caseId: string; lang: Lang }) {
     <div className="share">
       <h3>{c.share}</h3>
       <p className="help">{c.shareHelp}</p>
-      {problem && <p className="form-error" role="alert">{o.backend[problem]}</p>}
+      {problem && <p className="form-error" role="alert">{o.backend[problem]}{share === undefined && <> <button type="button" className="link" onClick={() => setAttempt((n) => n + 1)}>{o.retry}</button></>}</p>}
+      {share === undefined && !problem && <p className="help" role="status">{o.working}</p>}
       {share === null && <button type="button" className="outline" disabled={busy} onClick={() => run(() => createShare(caseId))}>{c.createLink}</button>}
       {share && (
         <>
-          <Field label={c.linkField}>{(id) => <input id={id} readOnly value={linkFor(share.token, lang)} onFocus={(e) => e.target.select()} />}</Field>
+          <Field label={c.linkField}>{(id) => <input id={id} readOnly value={linkFor(share.token)} onFocus={(e) => e.target.select()} />}</Field>
           <p className="help">{c.linkUntil(f.longDay(Date.parse(share.expires_at)))}</p>
           <div className="actions">
-            <button type="button" className="solid" onClick={() => navigator.clipboard.writeText(linkFor(share.token, lang)).then(() => setCopied(true), () => setCopied(false))}>{copied ? c.copied : c.copy}</button>
+            <button type="button" className="solid" onClick={() => navigator.clipboard.writeText(linkFor(share.token)).then(() => setCopied(true), () => setCopied(false))}>{copied ? c.copied : c.copy}</button>
             <button type="button" className="outline" disabled={busy} onClick={() => run(async () => { await revokeShare(share.id); return null; })}>{c.revoke}</button>
           </div>
+          {copied === false && <p className="form-error" role="alert">{c.copyFailed}</p>}
         </>
       )}
     </div>
@@ -107,8 +111,9 @@ export function Shared({ token, lang }: { token: string; lang: Lang }) {
   if (!opened) {
     return (
       <div className="own-head">
+        <h1>{c.sealedCase}</h1>
         <p role="status">{problem ? o.backend[problem] : opened === null ? c.sharedGone : c.opening}</p>
-        {(problem || opened === null) && <a className="outline" href={`/?lang=${lang}`}>{c.home}</a>}
+        {(problem || opened === null) && <a className="outline" href="/">{c.home}</a>}
       </div>
     );
   }
@@ -143,7 +148,7 @@ export function Shared({ token, lang }: { token: string; lang: Lang }) {
           </div>
         </section>
       </ShipmentView>
-      <footer>{t.footer} <a href={`/?lang=${lang}`}>{c.home}</a></footer>
+      <footer>{t.footer} <a href="/">{c.home}</a></footer>
     </>
   );
 }

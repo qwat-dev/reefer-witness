@@ -14,7 +14,6 @@ interface FindingText {
 }
 
 export interface Texts {
-  caseTitles: Record<string, string>;
   legs: Record<string, string>;
   /** Used on the chart when the full name does not fit. */
   legShort: Record<string, string>;
@@ -28,7 +27,6 @@ export interface Texts {
   noFacts: string;
   sideLabel: string;
   sides: Record<Side, string>;
-  chooseCase: string;
   language: string;
   strip: string;
   stripHelp: string;
@@ -91,12 +89,6 @@ export interface Texts {
 }
 
 const en: Texts = {
-  caseTitles: {
-    '01-failure-at-sea': 'Cherries: cooling failure at sea',
-    '02-warm-before-handover': 'Frozen salmon: loaded too warm',
-    '03-sensors-disagree': 'Lemons: sensors disagree',
-    '04-late-arrival': 'Pork: cold, but 12 days late',
-  },
   legs: { packhouse: 'Plant', port: 'Port of origin', sea: 'Sea voyage', destination: 'Destination' },
   legShort: { port: 'Port', sea: 'Sea' },
   legWhere: { packhouse: 'at the plant', port: 'at the port', sea: 'at sea', destination: 'at destination' },
@@ -124,7 +116,6 @@ const en: Texts = {
   noFacts: 'No reading left the allowed range for long enough to count.',
   sideLabel: 'Read the evidence as',
   sides: { exporter: 'Exporter', carrier: 'Carrier' },
-  chooseCase: 'Sample shipment',
   language: 'Language',
   strip: 'Temperature during the trip',
   stripHelp: 'Use the left and right arrow keys to move through the readings.',
@@ -254,12 +245,6 @@ const en: Texts = {
 };
 
 const es: Texts = {
-  caseTitles: {
-    '01-failure-at-sea': 'Cerezas: falla de frío en altamar',
-    '02-warm-before-handover': 'Salmón congelado: mal enfriado',
-    '03-sensors-disagree': 'Limones: sensores en desacuerdo',
-    '04-late-arrival': 'Cerdo: frío, pero 12 días tarde',
-  },
   legs: { packhouse: 'Planta', port: 'Puerto de origen', sea: 'Viaje por mar', destination: 'Destino' },
   legShort: { port: 'Puerto', sea: 'Mar' },
   legWhere: { packhouse: 'en la planta', port: 'en el puerto', sea: 'en altamar', destination: 'en destino' },
@@ -287,7 +272,6 @@ const es: Texts = {
   noFacts: 'Ninguna lectura salió del rango el tiempo suficiente para contar.',
   sideLabel: 'Leer la evidencia como',
   sides: { exporter: 'Exportador', carrier: 'Naviera' },
-  chooseCase: 'Embarque de ejemplo',
   language: 'Idioma',
   strip: 'Temperatura durante el viaje',
   stripHelp: 'Usa las flechas izquierda y derecha para recorrer las lecturas.',

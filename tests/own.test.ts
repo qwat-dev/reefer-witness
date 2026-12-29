@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { buildOwnCase, certainHolidays, decodeFile, guessColumns, OwnCaseError } from '../src/app/own.ts';
+import { certainHolidays } from '../src/app/holidays.ts';
+import { buildOwnCase, decodeFile, guessColumns, OwnCaseError } from '../src/app/own.ts';
 import { neededDocuments, noPapers, paperProblems, validContainerNumber } from '../src/app/papers.ts';
 import { cargoName, PRODUCT_IDS, PRODUCTS } from '../src/app/products.ts';
 import type { OwnDetails } from '../src/app/own.ts';

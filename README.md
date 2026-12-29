@@ -17,9 +17,9 @@ It works for any food that travels refrigerated or frozen: fruit, vegetables, me
 
 ## Try it in one minute
 
-1. Open the preview. The first sample is a cooling failure at sea.
-2. Switch "Read the evidence as" to **Carrier** to see the arguments you would face.
-3. Choose **Analyze your own container**, then **Fill in with a sample** and **Analyze**.
+1. Open the preview and switch the example on the front page to **Carrier** to see the arguments you would face.
+2. Choose **Examples**, then **84 containers with alerts**, to search 364 sample containers by product, destination, number or alert.
+3. Choose **Analyze**, then **Fill in with a sample** and **Analyze**.
 4. Scroll to **Notice to the carrier** and **How much you could claim**.
 5. To seal a case and share it with a link, create an account with any email.
 
@@ -29,6 +29,7 @@ The [user guide](docs/user-guide.md) covers every step.
 
 | Step | What you get |
 | --- | --- |
+| Find | A container by type of food, product and destination, by number, or by its alerts |
 | Compare | Two temperature records on one chart, split by who held the cargo |
 | Cross-examine | What supports the claim and what weakens it, from both sides |
 | Check the papers | Which documents back the claim, what each one proves, and what contradicts what |
@@ -85,7 +86,7 @@ aws amplifygen3 deploy -e production
 ## What is real and what is not
 
 - **Real:** the analysis, the accounts, the sealing, the links, the legal deadlines and limits, and the published temperature range of each food.
-- **Invented:** the four sample shipments, with their readings, container, booking, bill of lading, seal and DUS numbers. They follow the usual formats, but no real shipment, company or vessel is represented.
+- **Invented:** the sample shipments, with their readings, ports of call, dates, container, booking, bill of lading, seal and DUS numbers. They follow the usual formats, but no real shipment, company or vessel is represented.
 - **Simulated:** "Replay the trip" generates its messages in the browser. No carrier or device is connected.
 
 ## Limits

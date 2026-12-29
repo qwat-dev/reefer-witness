@@ -131,7 +131,7 @@ export function PapersReport({ papers, product, codes, problems, shared, o, f }:
             const paper = papers.documents[kind];
             return (
               <li key={kind}>
-                <p className="paper-name"><span>{o.document[kind].name}</span>{!shared && <span className={`holder ${paper ? 'carrier' : ''}`}>{paper ? o.have : o.missing}</span>}</p>
+                <p className="paper-name"><span>{o.document[kind].name}</span>{!shared && <span className={paper ? 'holder carrier' : 'tag'}>{paper ? o.have : o.missing}</span>}</p>
                 {!shared && <p className="help">{o.document[kind].proves}{kind === 'sanitary' && ` ${o.certificate[certificateOf(product)]}`}</p>}
                 {paper && (paper.number || paper.date) && <p>{[paper.number, paper.date && f.longDay(Date.parse(paper.date))].filter(Boolean).join(', ')}</p>}
                 {paper?.sha256 && <code>{paper.sha256}</code>}
