@@ -45,7 +45,6 @@ export interface Texts {
   utc: string;
   against: Record<Side, string>;
   supports: Record<Side, string>;
-  nothingAgainst: string;
   nothingSupports: string;
   weight: Record<Finding['weight'], string>;
   findings: Record<FindingCode, (v: { peak: string; hours: string; temp: string; set: string; days: string; late: boolean }) => FindingText>;
@@ -138,7 +137,6 @@ const en: Texts = {
   utc: 'Times in UTC',
   against: { exporter: 'Points to resolve', carrier: 'Technical observations' },
   supports: { exporter: 'What supports the claim', carrier: 'What the records establish' },
-  nothingAgainst: 'Nothing to resolve: the records agree and no readings are missing.',
   nothingSupports: 'Nothing in the container’s log backs this claim.',
   weight: { high: 'Serious', medium: 'Moderate', low: 'Minor' },
   findings: {
@@ -298,7 +296,6 @@ const es: Texts = {
   utc: 'Horas en UTC',
   against: { exporter: 'Puntos por resolver', carrier: 'Observaciones técnicas' },
   supports: { exporter: 'Lo que respalda el reclamo', carrier: 'Lo que acreditan los registros' },
-  nothingAgainst: 'Nada por resolver: los registros no se contradicen ni les faltan lecturas.',
   nothingSupports: 'Nada en el registro del contenedor respalda este reclamo.',
   weight: { high: 'Grave', medium: 'Moderado', low: 'Menor' },
   findings: {

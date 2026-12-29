@@ -205,7 +205,7 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
     return reading && Math.abs(reading.t - time) <= 15 * 60_000 ? f.temp(reading.c) : t.noData;
   };
 
-  const list = (items: typeof pins, empty: string) =>
+  const list = (items: typeof pins, empty = '') =>
     items.length === 0 ? (
       <p className="empty">{empty}</p>
     ) : (
@@ -217,9 +217,10 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
     );
 
   const sections = [
-    <section key="against">
+    // Without anything to list, the heading alone would read as a problem.
+    against.length > 0 && <section key="against">
       <h2>{t.against[side]}</h2>
-      {list(against, t.nothingAgainst)}
+      {list(against)}
     </section>,
     <section key="supports">
       <h2>{t.supports[side]}</h2>
