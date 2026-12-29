@@ -109,15 +109,16 @@ export function Voyage({ shipment, f, children }: { shipment: DemoCase; f: Forma
   const loaded = Math.max(x(legs[2]!.start), gateIn + room);
   const discharged = Math.min(x(legs[3]!.start), gateOut - room);
   const ship = n < 2 ? loaded : n > 2 ? discharged : mix(loaded, discharged, k);
-  const leaving = gateOut + (n === 4 ? k * k * (width + 40 - gateOut) : 0);
-  const coming = n === 0 ? mix(-30, gateIn, 1 - (1 - k) ** 2) : gateIn;
+  // The first truck turns back once the crane has its container. The second comes for it when the ship is in, and turns to wait.
+  const first = n === 0 ? { x: mix(-30, gateIn, 1 - (1 - k) ** 2), turn: 1 } : { x: mix(gateIn, -40, n === 1 ? part(k, 0.46, 1) : 1), turn: mix(1, -1, n === 1 ? part(k, 0.36, 0.46) : 1) };
+  const second = n === 4 ? { x: mix(gateOut, width + 40, k * k), turn: 1 } : { x: mix(width + 40, gateOut, n === 3 ? part(k, 0, 0.5) : 0), turn: mix(-1, 1, n === 3 ? part(k, 0.5, 0.6) : 0) };
 
   // Both cranes take the same path, one forwards and the other backwards.
   const p = n === 0 || n === 4 ? 0 : n === 1 ? k : n === 3 ? 1 - k : 1;
   const across = part(p, 0.32, 0.68);
   const lift = part(p, 0, 0.32) - part(p, 0.68, 1);
   const floor = lift > 0 ? mix(across < 1 ? TRUCK : SLOT, ARM + 23, lift) : p < 0.5 ? TRUCK : SLOT;
-  const box = { x: n === 0 ? coming : n === 4 ? leaving : n === 2 ? ship : mix(n === 1 ? gateIn : gateOut, ship, across), w: mix(54, 17, across), h: mix(20, 9.5, across) };
+  const box = { x: n === 0 ? first.x : n === 4 ? second.x : n === 2 ? ship : mix(n === 1 ? gateIn : gateOut, ship, across), w: mix(54, 17, across), h: mix(20, 9.5, across) };
   const under = n === 2 ? mix(1, 0, part(Math.min(k, 1 - k), 0, 0.06)) : n === 0 || n === 4 ? 0 : 1;
   const tag = WATER + scale * (n === 2 ? mix(-80, ARM - 4, under) : mix(TRUCK - 20, ARM - 4, n === 1 || n === 3 ? part(p, 0, 0.3) : 0)) - 6;
 
@@ -140,11 +141,15 @@ export function Voyage({ shipment, f, children }: { shipment: DemoCase; f: Forma
             <g transform={`translate(${gateIn} ${WATER}) scale(${scale})`}><Quay /></g>
             <g transform={`translate(${gateOut} ${WATER}) scale(${-scale} ${scale})`}><Quay /></g>
             {(n === 1 || n === 3) && lift > 0 && <path className="rope" d={`M${box.x - 4 * scale} ${WATER + ARM * scale}V${WATER + (floor - box.h) * scale}M${box.x + 4 * scale} ${WATER + ARM * scale}V${WATER + (floor - box.h) * scale}`} />}
-            <g transform={`translate(${coming} ${WATER}) scale(${scale})`}><Truck /></g>
-            <g transform={`translate(${leaving} ${WATER}) scale(${scale})`}><Truck /></g>
+            {[first, second].map((t, i) => <g key={i} transform={`translate(${t.x} ${WATER}) scale(${scale * t.turn} ${scale})`}><Truck /></g>)}
             <rect className={hot ? 'box ours hot' : 'box ours'} x={box.x - (box.w * scale) / 2} y={WATER + (floor - box.h) * scale} width={box.w * scale} height={box.h * scale} />
             <rect className="sea" y={WATER} width={width} height={HEIGHT - WATER} />
             <path className="surface" d={`M0 ${WATER + 5}${'q8 -4 16 0t16 0'.repeat(Math.ceil(width / 32))}`} />
+            {n === 2 && !silent && (
+              <g className={playing ? 'signal' : 'signal paused'} transform={`translate(${ship - 84 * scale} ${WATER - 66 * scale}) rotate(-16) scale(${scale * 2.2})`}>
+                {[0, 1, 2].map((i) => <path key={i} d="M-21 -30A36.600 36.600 0 0 1 21 -30" />)}
+              </g>
+            )}
             {box.x < width && <text className={hot ? 'reading-now hot' : 'reading-now'} x={Math.min(width - 26, Math.max(26, box.x))} y={tag} textAnchor="middle">{silent ? '–' : f.temp(nearest(cargo, now)?.c ?? thresholds.setpointC)}</text>}
           </svg>
         </div>
