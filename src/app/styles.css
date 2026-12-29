@@ -369,6 +369,8 @@ pre { overflow-x: auto; padding: 12px 14px; background: var(--panel); border-rad
   .print-notice .letter { max-width: none; max-height: none; overflow: visible; padding: 0; border: 0; background: #fff; color: #000; }
 }
 footer a { color: inherit; }
+/* One line where it fits; even lines on tablets and phones */
+.home footer { max-width: none; text-wrap: balance; }
 @media (max-width: 640px) {
   .verdict { gap: 22px; padding: 22px 0; }
   .identity { gap: 12px 14px; }
