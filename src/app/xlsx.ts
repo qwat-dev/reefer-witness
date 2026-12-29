@@ -32,7 +32,16 @@ function unzip(bytes: ArrayBuffer): (name: string) => Promise<string | null> {
     const data = new Uint8Array(bytes, start, part.size);
     if (part.method === 0) return new TextDecoder().decode(data);
     if (part.method !== 8) throw new XlsxError('Unknown compression');
-    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    // The size written in the file may be false, so the limit applies to what really comes out.
+    let total = 0;
+    const limit = new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, out) {
+        total += chunk.byteLength;
+        if (total > MAX_PART_BYTES) throw new XlsxError('Too big');
+        out.enqueue(chunk);
+      },
+    });
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).pipeThrough(limit)).text();
   };
 }
 

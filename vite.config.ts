@@ -16,12 +16,12 @@ const contentSecurityPolicy: Plugin = {
     attrs: {
       'http-equiv': 'Content-Security-Policy',
       content: [
-        "default-src 'self'",
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
         `connect-src 'self'${backendUrl && ` ${new URL(backendUrl).origin}`}`,
         "img-src 'self' data:",
         "font-src 'self' data:",
-        "style-src 'self' 'unsafe-inline'",
-        "object-src 'none'",
         "base-uri 'none'",
         "form-action 'self'",
       ].join('; '),

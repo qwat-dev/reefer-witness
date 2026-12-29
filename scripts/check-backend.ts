@@ -61,6 +61,17 @@ try {
   assert.equal((await b.from('case_shares').delete().eq('id', link.id).select('id')).data?.length, 0, 'another user cannot disable it');
   await a.from('case_shares').delete().eq('id', link.id);
   assert.equal((await open(link.token)).data?.length, 0, 'a disabled link opens nothing');
+
+  // Many saves at once must not pass the limits.
+  const many = await Promise.all(Array.from({ length: 25 }, () => b.from('saved_cases').insert({ ...row, name: 'Many' }).select('id').single()));
+  assert.equal(many.filter((r) => !r.error).length, 20, 'an account holds 20 cases, even when saved at the same time');
+  await b.from('saved_cases').delete().eq('name', 'Many');
+  const big = 'x'.repeat(2 * 1024 * 1024);
+  let kept = 0;
+  while (kept < 20 && !(await b.from('saved_cases').insert({ ...row, name: 'Big', cargo_csv: big, container_csv: big }).select('id').single()).error) kept++;
+  assert.equal(kept, 5, 'an account holds 20 MB');
+  await b.from('saved_cases').delete().eq('name', 'Big');
+  assert.ok((await createClientFromEnv().auth.signUp.email({ email: `check-weak-${Date.now()}@example.com`, password: 'short-pass1', name: 'weak' })).error, 'a short password is refused');
   console.log('OK: accounts, privacy, sealing and links work');
 } finally {
   await a.from('saved_cases').delete().eq('id', id!);

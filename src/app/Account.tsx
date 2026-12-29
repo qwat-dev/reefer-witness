@@ -85,7 +85,7 @@ function SignInForm({ o, onUser, start }: { o: OwnTexts; onUser: (user: User | n
       {mode !== 'forgot' && (
         <div className="field">
           <label htmlFor={`${id}p`}>{mode === 'reset' ? o.newPassword : o.password}</label>
-          <input id={`${id}p`} type="password" autoFocus={mode === 'reset'} autoComplete={choosing ? 'new-password' : 'current-password'} required minLength={choosing ? 8 : 1} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input id={`${id}p`} type="password" autoFocus={mode === 'reset'} autoComplete={choosing ? 'new-password' : 'current-password'} required minLength={choosing ? 12 : 1} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} />
           {choosing && <p className="help">{o.passwordHelp}</p>}
         </div>
       )}

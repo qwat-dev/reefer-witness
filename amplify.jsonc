@@ -10,11 +10,14 @@
     "output_directory": "dist"
   },
   "spa_fallback": "/index.html",
+  // Hidden paths such as "/.git/config" answer 404 instead of the front page.
+  "routes": { "/.*": { "to": "/not-found.txt" } },
   "backend": {
     "auth": {
       "appName": "Reefer Witness",
       "emailAndPassword": {
-        "enabled": true
+        "enabled": true,
+        "minPasswordLength": 12
       }
     }
   }

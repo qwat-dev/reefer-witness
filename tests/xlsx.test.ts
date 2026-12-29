@@ -6,7 +6,7 @@ import { isXlsx, XlsxError, xlsxToCsv } from '../src/app/xlsx.ts';
 import { parseCsv } from '../src/engine/index.ts';
 
 /** The smallest zip that a reader accepts: enough to test without a library. */
-function zip(files: Record<string, string>): ArrayBuffer {
+function zip(files: Record<string, string>, declared?: number): ArrayBuffer {
   const parts: Buffer[] = [];
   const directory: Buffer[] = [];
   let at = 0;
@@ -20,7 +20,7 @@ function zip(files: Record<string, string>): ArrayBuffer {
     entry.writeUInt32LE(0x02014b50, 0);
     entry.writeUInt16LE(8, 10);
     entry.writeUInt32LE(data.length, 20);
-    entry.writeUInt32LE(Buffer.byteLength(text), 24);
+    entry.writeUInt32LE(declared ?? Buffer.byteLength(text), 24);
     entry.writeUInt16LE(name.length, 28);
     entry.writeUInt32LE(at, 42);
     parts.push(local, Buffer.from(name), data);
@@ -70,4 +70,10 @@ test('a workbook without readings, or a damaged one, is refused', async () => {
   await assert.rejects(xlsxToCsv(workbook('<worksheet><sheetData/></worksheet>')), XlsxError);
   await assert.rejects(xlsxToCsv(workbook(SHEET).slice(0, 400)), XlsxError);
   assert.equal(isXlsx(new TextEncoder().encode('time,temp').buffer), false);
+});
+
+test('a file that lies about its size cannot fill the memory', async () => {
+  const bomb = zip({ 'xl/workbook.xml': ' '.repeat(61 * 1024 * 1024) }, 10);
+  assert.ok(bomb.byteLength < 100_000);
+  await assert.rejects(xlsxToCsv(bomb), XlsxError);
 });
