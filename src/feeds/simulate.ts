@@ -10,16 +10,16 @@ export function offlineWindow({ legs }: CaseInput): { from: number; to: number }
   return sea ? { from: sea.start + 8 * HOUR, to: sea.end - 10 * HOUR } : null;
 }
 
-export function simulateMessages(input: CaseInput, containerNumber = 'DEMO0000001'): Message[] {
+export function simulateMessages(input: CaseInput, containerNumber = 'RWSU4829157'): Message[] {
   const offline = offlineWindow(input);
   const pallet = input.cargo.map(({ t, c }): Message => ({
     source: 'pallet',
     receivedAt: offline && t >= offline.from && t < offline.to ? offline.to : t + 60_000,
     body: {
-      EntityName: 'DEMO-0001',
+      EntityName: 'PL-20417',
       EntryTimeEpoch: t,
       EntryTimeUtc: new Date(t).toISOString(),
-      DeviceId: 'DEMO-0001',
+      DeviceId: 'PL-20417',
       Temperature: { Celsius: c, Fahrenheit: Math.round((c * 9) / 5 * 10 + 320) / 10 },
     },
   }));

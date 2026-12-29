@@ -1,22 +1,22 @@
 {
   "id": "02-warm-before-handover",
-  "title": "Cherries loaded before they were cold",
+  "title": "Frozen salmon: loaded too warm",
   "synthetic": true,
-  "cargo": "cherries",
-  "from": "San Antonio",
-  "to": "Shanghai",
-  "plannedDelivery": "2026-12-15T20:00:00.000Z",
+  "product": "frozenSalmon",
+  "from": "San Vicente",
+  "to": "Yokohama",
+  "plannedDelivery": "2026-12-24T20:00:00.000Z",
   "legs": [
     {
       "id": "packhouse",
-      "name": "Packhouse",
+      "name": "Plant",
       "custodian": "shipper",
       "start": "2026-11-20T08:00:00.000Z",
       "end": "2026-11-21T08:00:00.000Z"
     },
     {
       "id": "port",
-      "name": "Port of San Antonio",
+      "name": "Port of San Vicente",
       "custodian": "carrier",
       "start": "2026-11-21T08:00:00.000Z",
       "end": "2026-11-22T20:00:00.000Z"
@@ -26,21 +26,22 @@
       "name": "Sea voyage",
       "custodian": "carrier",
       "start": "2026-11-22T20:00:00.000Z",
-      "end": "2026-12-15T20:00:00.000Z"
+      "end": "2026-12-24T20:00:00.000Z"
     },
     {
       "id": "destination",
-      "name": "Shanghai warehouse",
+      "name": "Yokohama warehouse",
       "custodian": "consignee",
-      "start": "2026-12-15T20:00:00.000Z",
-      "end": "2026-12-16T20:00:00.000Z"
+      "start": "2026-12-24T20:00:00.000Z",
+      "end": "2026-12-25T20:00:00.000Z"
     }
   ],
   "thresholds": {
-    "setpointC": -0.5,
-    "toleranceC": 1,
+    "setpointC": -18,
+    "toleranceC": 3,
     "minExcursionMin": 120,
-    "maxGapMin": 90
+    "maxGapMin": 90,
+    "frozen": true
   },
   "expected": {
     "mainLegId": "packhouse",

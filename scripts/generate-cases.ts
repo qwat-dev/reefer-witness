@@ -7,17 +7,14 @@ const HOUR = 3_600_000;
 const T0 = Date.parse('2026-11-20T08:00:00Z');
 const at = (h: number) => new Date(T0 + h * HOUR).toISOString();
 
-/** Packhouse 24 h, port 36 h, 23 days at sea as cherry services advertise, then the buyer's warehouse. */
+/** Plant 24 h, port 36 h, the sea voyage, then the buyer's warehouse. */
 const SAIL = 60;
-const PLANNED = SAIL + 23 * 24;
-const legsFor = (delivery: number) => [
-  { id: 'packhouse', name: 'Packhouse', custodian: 'shipper', start: at(0), end: at(24) },
-  { id: 'port', name: 'Port of San Antonio', custodian: 'carrier', start: at(24), end: at(SAIL) },
+const legsFor = ({ from, to }: Spec, delivery: number) => [
+  { id: 'packhouse', name: 'Plant', custodian: 'shipper', start: at(0), end: at(24) },
+  { id: 'port', name: `Port of ${from}`, custodian: 'carrier', start: at(24), end: at(SAIL) },
   { id: 'sea', name: 'Sea voyage', custodian: 'carrier', start: at(SAIL), end: at(delivery) },
-  { id: 'destination', name: 'Shanghai warehouse', custodian: 'consignee', start: at(delivery), end: at(delivery + 24) },
+  { id: 'destination', name: `${to} warehouse`, custodian: 'consignee', start: at(delivery), end: at(delivery + 24) },
 ];
-// UC Davis gives -0.5 ± 0.5 °C as the optimum for cherries. The wider tolerance is a demo value.
-const thresholds = { setpointC: -0.5, toleranceC: 1, minExcursionMin: 120, maxGapMin: 90 };
 
 /** Small repeatable generator, so the files never change between runs. */
 function noise(seed: number): () => number {
@@ -36,6 +33,15 @@ function bump(h: number, from: number, to: number, height: number): number {
 interface Spec {
   id: string;
   title: string;
+  /** Id in src/app/products.ts. */
+  product: string;
+  from: string;
+  to: string;
+  /** Planned days at sea. Invented, like the limits. */
+  days: number;
+  setpointC: number;
+  toleranceC: number;
+  frozen?: boolean;
   /** Degrees above the usual reading at each hour. */
   cargo: (h: number) => number;
   container: (h: number) => number;
@@ -48,21 +54,24 @@ const steady = () => 0;
 const specs: Spec[] = [
   {
     id: '01-failure-at-sea',
-    title: 'Cooling failure at sea',
+    title: 'Cherries: cooling failure at sea',
+    product: 'cherries', from: 'San Antonio', to: 'Shanghai', days: 23, setpointC: -0.5, toleranceC: 1,
     cargo: (h) => bump(h, 260, 300, 5),
     container: (h) => bump(h, 257, 297, 6),
     expected: { mainLegId: 'sea', findings: ['CONTAINER_CONFIRMS_CARGO'] },
   },
   {
     id: '02-warm-before-handover',
-    title: 'Cherries loaded before they were cold',
+    title: 'Frozen salmon: loaded too warm',
+    product: 'frozenSalmon', from: 'San Vicente', to: 'Yokohama', days: 32, setpointC: -18, toleranceC: 3, frozen: true,
     cargo: (h) => bump(h, -6, 20, 6),
     container: steady,
     expected: { mainLegId: 'packhouse', findings: ['NO_CARRIER_EXCURSION', 'EXCURSION_BEFORE_HANDOVER'] },
   },
   {
     id: '03-sensors-disagree',
-    title: 'Sensors disagree at the port',
+    title: 'Avocados: sensors disagree at the port',
+    product: 'avocados', from: 'San Antonio', to: 'Rotterdam', days: 28, setpointC: 5, toleranceC: 1,
     cargo: (h) => bump(h, 30, 54, 4),
     container: steady,
     missing: [210, 222],
@@ -70,7 +79,8 @@ const specs: Spec[] = [
   },
   {
     id: '04-late-arrival',
-    title: 'Cold, but twelve days late',
+    title: 'Chilled pork: cold, but twelve days late',
+    product: 'pork', from: 'San Antonio', to: 'Busan', days: 30, setpointC: 0, toleranceC: 1,
     cargo: steady,
     container: steady,
     delayDays: 12,
@@ -80,7 +90,8 @@ const specs: Spec[] = [
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'cases');
 for (const [n, spec] of specs.entries()) {
-  const delivery = PLANNED + (spec.delayDays ?? 0) * 24;
+  const planned = SAIL + spec.days * 24;
+  const delivery = planned + (spec.delayDays ?? 0) * 24;
   const dir = join(root, spec.id);
   mkdirSync(dir, { recursive: true });
   const cargoNoise = noise(1000 + n);
@@ -88,17 +99,18 @@ for (const [n, spec] of specs.entries()) {
   const cargo = ['timestamp,temperature_c'];
   const container = ['timestamp,return_air_c'];
   for (let h = 0; h <= delivery + 24; h += 0.5) {
-    const c = -0.2 + spec.cargo(h) + cargoNoise();
+    const c = spec.setpointC + 0.3 + spec.cargo(h) + cargoNoise();
     if (!(spec.missing && h > spec.missing[0] && h < spec.missing[1])) cargo.push(`${at(h)},${c.toFixed(1)}`);
     // The container unit only records from handover to delivery.
     if (h >= 24 && h <= delivery) {
       const defrost = h % 12 === 0 ? 3 : 0;
-      container.push(`${at(h)},${(-0.5 + spec.container(h) + containerNoise() + defrost).toFixed(1)}`);
+      container.push(`${at(h)},${(spec.setpointC + spec.container(h) + containerNoise() + defrost).toFixed(1)}`);
     }
   }
   writeFileSync(join(dir, 'cargo.csv'), cargo.join('\n') + '\n');
   writeFileSync(join(dir, 'container.csv'), container.join('\n') + '\n');
-  const { id, title, expected } = spec;
-  const shipment = { cargo: 'cherries', from: 'San Antonio', to: 'Shanghai', plannedDelivery: at(PLANNED), legs: legsFor(delivery) };
+  const { id, title, product, from, to, setpointC, toleranceC, frozen, expected } = spec;
+  const thresholds = { setpointC, toleranceC, minExcursionMin: 120, maxGapMin: 90, ...(frozen && { frozen }) };
+  const shipment = { product, from, to, plannedDelivery: at(planned), legs: legsFor(spec, delivery) };
   writeFileSync(join(dir, 'case.json'), JSON.stringify({ id, title, synthetic: true, ...shipment, thresholds, expected }, null, 2) + '\n');
 }

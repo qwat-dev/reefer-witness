@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { buildOwnCase, certainHolidays, decodeFile, guessColumns, OwnCaseError } from '../src/app/own.ts';
 import { neededDocuments, noPapers, paperProblems, validContainerNumber } from '../src/app/papers.ts';
+import { cargoName, PRODUCT_IDS, PRODUCTS } from '../src/app/products.ts';
 import type { OwnDetails } from '../src/app/own.ts';
 
 const read = (name: string) => readFileSync(new URL(`../cases/01-failure-at-sea/${name}.csv`, import.meta.url), 'utf8');
 const cargo = read('cargo');
 const container = read('container');
 const details: OwnDetails = {
-  from: 'San Antonio', to: 'Shanghai', offset: 'Z',
+  product: 'cherries', productName: '', from: 'San Antonio', to: 'Shanghai', offset: 'Z',
   loaded: '2026-11-20T08:00', handover: '2026-11-21T08:00', sailed: '2026-11-22T20:00', delivered: '2026-12-15T20:00', planned: '', plannedSailing: '', maxTransitDays: null, papers: noPapers(),
   setpointC: -0.5, toleranceC: 1,
   cargo: guessColumns(cargo), container: guessColumns(container),
@@ -106,4 +107,24 @@ test('papers that contradict each other are reported', () => {
 test('each claim asks for the documents that back it', () => {
   assert.deepEqual(neededDocuments(['DEPARTED_LATE']), ['bookingConfirmation', 'dus', 'billOfLading', 'delayNotice']);
   assert.deepEqual(neededDocuments([]), ['billOfLading']);
+});
+
+test('a frozen set point makes only warming count', () => {
+  const colder = cargo.replace(/,-?\d+\.\d/g, ',-25.0');
+  const { analysis } = buildOwnCase({ ...details, setpointC: -18, toleranceC: 3, container: null }, colder, null);
+  assert.deepEqual(analysis.findings.map((f) => f.code), ['NO_CARRIER_EXCURSION']);
+});
+
+test('each product has a name in both languages and a sensible reference', () => {
+  for (const id of PRODUCT_IDS) {
+    const { name, low, high, group } = PRODUCTS[id];
+    assert.ok(name.en && name.es, id);
+    assert.ok(low === null ? group === 'frozen' && high === -18 : low <= high, id);
+  }
+  assert.equal(cargoName({ product: 'other', productName: ' Quinoa ' }, 'es'), 'Quinoa');
+  assert.equal(cargoName({ product: '', productName: '' }, 'en'), '');
+});
+
+test('the sample containers have valid check digits', () => {
+  for (const number of ['RWSU4829157', 'RWSU6130472', 'RWSU2705861', 'RWSU9053214']) assert.ok(validContainerNumber(number), number);
 });

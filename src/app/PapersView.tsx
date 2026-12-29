@@ -76,13 +76,14 @@ export function PapersForm({ papers, onChange, o }: { papers: Papers; onChange: 
 }
 
 /** Says which container the chart belongs to, and how complete its papers are. */
-export function Identity({ papers, route, codes, sample, o }: {
-  papers: Papers; route: { from: string; to: string }; codes: FindingCode[]; sample: boolean; o: OwnTexts;
+export function Identity({ papers, cargo, route, codes, sample, o }: {
+  papers: Papers; cargo: string; route: { from: string; to: string }; codes: FindingCode[]; sample: boolean; o: OwnTexts;
 }) {
   const { container, vessel, voyage, ...rest } = papers.references;
   const needed = neededDocuments(codes);
   const have = needed.filter((d) => papers.documents[d]).length;
   const facts: [string, string][] = [
+    [o.product, cargo],
     [o.route, [route.from, route.to].filter(Boolean).join(' – ')],
     [o.vesselVoyage, [vessel, voyage].filter((s) => s.trim()).join(' / ')],
     [o.short.booking, rest.booking],
@@ -96,8 +97,8 @@ export function Identity({ papers, route, codes, sample, o }: {
         <p>{sample ? o.sampleContainer : o.short.container}</p>
         <p className={container.trim() ? 'container-number' : 'container-number none'}>{container.trim().toUpperCase() || o.noContainer}</p>
       </div>
-      {known.length > 0 && <dl>{known.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
       <a href="#documents" className="outline">{o.documentCount(have, needed.length)}</a>
+      {known.length > 0 && <dl>{known.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { feedOf } from './feed.ts';
 import { eventText, LivePanel, Seal } from './Live.tsx';
 import type { OwnTexts } from './ownText.ts';
 import { Identity, PapersReport } from './PapersView.tsx';
+import { cargoName } from './products.ts';
 import { nearest, Strip } from './Strip.tsx';
 import type { Domain, LiveView } from './Strip.tsx';
 import type { Formatters, Side, Texts } from './text.ts';
@@ -235,7 +236,7 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children
       </div>
 
       <section className="chart" ref={chart} aria-label={t.strip}>
-        <Identity papers={shipment.papers} route={shipment.route} codes={codes} sample={sample} o={o} />
+        <Identity papers={shipment.papers} cargo={cargoName(shipment.cargo, f.lang)} route={shipment.route} codes={codes} sample={sample} o={o} />
         <div className="chart-head">
           <span className="key cargo-key">{t.cargo}</span>
           {input.container.length > 0 && <span className="key container-key">{t.container}</span>}

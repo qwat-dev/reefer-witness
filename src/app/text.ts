@@ -1,6 +1,8 @@
 import type { Custodian, Finding, FindingCode } from '../engine/index.ts';
 import type { Source } from '../feeds/messages.ts';
 import type { EventKind } from '../feeds/watch.ts';
+import { cargoName } from './products.ts';
+import type { Cargo } from './products.ts';
 import type { Verdict } from './verdict.ts';
 
 export type Lang = 'en' | 'es';
@@ -89,32 +91,32 @@ export interface Texts {
 
 const en: Texts = {
   caseTitles: {
-    '01-failure-at-sea': 'Cooling failure at sea',
-    '02-warm-before-handover': 'Cherries loaded warm',
-    '03-sensors-disagree': 'Sensors disagree at the port',
-    '04-late-arrival': 'Cold, but 12 days late',
+    '01-failure-at-sea': 'Cherries: cooling failure at sea',
+    '02-warm-before-handover': 'Frozen salmon: loaded too warm',
+    '03-sensors-disagree': 'Avocados: sensors disagree',
+    '04-late-arrival': 'Pork: cold, but 12 days late',
   },
-  legs: { packhouse: 'Packhouse', port: 'Port of San Antonio', sea: 'Sea voyage', destination: 'Shanghai' },
+  legs: { packhouse: 'Plant', port: 'Port of origin', sea: 'Sea voyage', destination: 'Destination' },
   legShort: { port: 'Port', sea: 'Sea' },
-  legWhere: { packhouse: 'at the packhouse', port: 'at the port', sea: 'at sea', destination: 'in Shanghai' },
+  legWhere: { packhouse: 'at the plant', port: 'at the port', sea: 'at sea', destination: 'at destination' },
   custodian: { shipper: 'Exporter', carrier: 'Carrier', consignee: 'Buyer' },
   headline: {
     exporter: {
       holds: (w) => `The cargo warmed up ${w}, and the container’s own log confirms it`,
       contested: (w) => `The cargo warmed up ${w}, but the evidence can be disputed`,
       weak: (w) => `The cargo left its range ${w}, and that weakens a claim against the carrier`,
-      late: (_, d) => `The cherries arrived ${d} late, though they never lost their cold`,
+      late: (_, d) => `The cargo arrived ${d} late, though it never lost its cold`,
       clean: () => 'The cargo stayed in range for the whole trip',
     },
     carrier: {
       holds: (w) => `Our own log shows the container warmed up ${w}`,
       contested: () => 'Your recorder and our container tell different stories',
-      weak: () => 'The cherries were already warm before we received them',
+      weak: () => 'The cargo was already too warm before we received it',
       late: () => 'The ship was late, but the cold chain never broke',
       clean: () => 'The records show no temperature failure',
     },
   },
-  route: 'Cherries from San Antonio to Shanghai.',
+  route: '',
   lateFacts: (d) => `Delivered ${d} after the planned date.`,
   planned: 'Planned arrival',
   facts: (h, p) => `Outside the allowed range for ${h}, with a peak of ${p}.`,
@@ -146,15 +148,15 @@ const en: Texts = {
       carrier: { title: '“Nothing went wrong on our watch”', body: 'The cargo recorder stayed in range from handover to delivery.' },
     }),
     EXCURSION_BEFORE_HANDOVER: (v) => ({
-      exporter: { title: 'Out of range before handover', body: `It lasted ${v.hours} and peaked at ${v.peak}. Collect the precooling records and the pulp temperatures taken at loading.` },
-      carrier: { title: '“You gave us warm cherries”', body: `The recorder shows ${v.hours} out of range, with a peak of ${v.peak}, before we received the cargo.` },
+      exporter: { title: 'Out of range before handover', body: `It lasted ${v.hours} and peaked at ${v.peak}. Collect the cooling or freezing records and the product temperatures taken at loading.` },
+      carrier: { title: '“You gave us cargo that was too warm”', body: `The recorder shows ${v.hours} out of range, with a peak of ${v.peak}, before we received the cargo.` },
     }),
     OUT_OF_RANGE_AT_HANDOVER: (v) => ({
       exporter: { title: 'Out of range at handover', body: `The first reading was ${v.temp} against a set point of ${v.set}. Look for a loading inspection that explains it.` },
       carrier: { title: '“It was out of range when we received it”', body: `The first reading in our custody was ${v.temp}. The set point was ${v.set}.` },
     }),
     CONTAINER_CONTRADICTS_CARGO: (v) => ({
-      exporter: { title: 'The container’s log looks normal', body: 'The two sensors measure different places. Collect the recorder’s position, its calibration certificate and the pulp temperatures on arrival.' },
+      exporter: { title: 'The container’s log looks normal', body: 'The two sensors measure different places. Collect the recorder’s position, its calibration certificate and the product temperatures on arrival.' },
       carrier: { title: '“Our container worked the whole time”', body: `Your recorder reached ${v.peak}, but the return air shows no lasting rise during those ${v.hours}.` },
     }),
     CONTAINER_DATA_MISSING: () => ({
@@ -229,13 +231,13 @@ const en: Texts = {
   alert: 'Alert',
   events: {
     handover: () => ({ title: 'The carrier receives the container', body: 'From here on there are two records to compare.' }),
-    sailed: () => ({ title: 'The ship leaves San Antonio', body: 'Next port: Shanghai, in 23 days.' }),
+    sailed: () => ({ title: 'The ship leaves the port of origin', body: 'The carrier now holds the cargo until delivery.' }),
     offline: () => ({ title: 'The pallet recorder loses mobile coverage', body: 'This is expected at sea. Its readings are stored, not lost.' }),
     online: (v) => ({ title: 'The pallet recorder is back', body: `It delivers ${v.count} stored readings at once.` }),
-    delivered: () => ({ title: 'Container delivered in Shanghai', body: 'The notice period starts.' }),
+    delivered: () => ({ title: 'Container delivered at destination', body: 'The notice period starts.' }),
     plannedPassed: () => ({ title: 'The planned arrival has passed', body: 'Ask the carrier in writing for the cause and the new date.' }),
     containerOut: (v) => ({ title: 'The container’s own log is out of range', body: `Return air at ${v.temp}. Notify the carrier now, while it can still act.` }),
-    cargoEarly: (v) => ({ title: 'The cherries are warm before handover', body: `The pallet reached ${v.temp}. Cool them before the carrier takes the container.` }),
+    cargoEarly: (v) => ({ title: 'The cargo is too warm before handover', body: `The pallet reached ${v.temp}. Cool it before the carrier takes the container.` }),
     cargoConfirms: (v) => ({ title: 'The pallet confirms what the container reported', body: `It peaked at ${v.temp}. Two independent records agree.` }),
     cargoAlone: (v) => ({ title: 'The two records disagree', body: `The pallet is at ${v.temp} and the container reports no lasting rise. Ask for an inspection before sailing.` }),
   },
@@ -251,32 +253,32 @@ const en: Texts = {
 
 const es: Texts = {
   caseTitles: {
-    '01-failure-at-sea': 'Falla de frío en altamar',
-    '02-warm-before-handover': 'Cerezas cargadas sin enfriar',
-    '03-sensors-disagree': 'Sensores en desacuerdo',
-    '04-late-arrival': 'Frías, pero 12 días tarde',
+    '01-failure-at-sea': 'Cerezas: falla de frío en altamar',
+    '02-warm-before-handover': 'Salmón congelado: mal enfriado',
+    '03-sensors-disagree': 'Paltas: sensores en desacuerdo',
+    '04-late-arrival': 'Cerdo: frío, pero 12 días tarde',
   },
-  legs: { packhouse: 'Packing', port: 'Puerto San Antonio', sea: 'Viaje por mar', destination: 'Shanghái' },
+  legs: { packhouse: 'Planta', port: 'Puerto de origen', sea: 'Viaje por mar', destination: 'Destino' },
   legShort: { port: 'Puerto', sea: 'Mar' },
-  legWhere: { packhouse: 'en el packing', port: 'en el puerto', sea: 'en altamar', destination: 'en Shanghái' },
+  legWhere: { packhouse: 'en la planta', port: 'en el puerto', sea: 'en altamar', destination: 'en destino' },
   custodian: { shipper: 'Exportador', carrier: 'Naviera', consignee: 'Comprador' },
   headline: {
     exporter: {
       holds: (w) => `La carga se calentó ${w} y el registro del contenedor lo confirma`,
       contested: (w) => `La carga se calentó ${w}, pero la evidencia es discutible`,
       weak: (w) => `La carga salió de rango ${w} y eso debilita un reclamo a la naviera`,
-      late: (_, d) => `Las cerezas llegaron ${d} tarde, aunque nunca perdieron el frío`,
+      late: (_, d) => `La carga llegó ${d} tarde, aunque nunca perdió el frío`,
       clean: () => 'La carga se mantuvo en rango todo el viaje',
     },
     carrier: {
       holds: (w) => `Nuestro propio registro muestra que el contenedor se calentó ${w}`,
       contested: () => 'Tu sensor y nuestro contenedor cuentan historias distintas',
-      weak: () => 'Las cerezas ya venían calientes antes de que las recibiéramos',
+      weak: () => 'La carga ya venía sin el frío necesario antes de que la recibiéramos',
       late: () => 'El barco se atrasó, pero la cadena de frío nunca se cortó',
       clean: () => 'Los registros no muestran fallas de temperatura',
     },
   },
-  route: 'Cerezas de San Antonio a Shanghái.',
+  route: '',
   lateFacts: (d) => `Se entregaron ${d} después de la fecha prevista.`,
   planned: 'Llegada prevista',
   facts: (h, p) => `Estuvo ${h} fuera del rango permitido, con un máximo de ${p}.`,
@@ -308,15 +310,15 @@ const es: Texts = {
       carrier: { title: '«Con nosotros no falló nada»', body: 'El sensor de la carga se mantuvo en rango desde la recepción hasta la entrega.' },
     }),
     EXCURSION_BEFORE_HANDOVER: (v) => ({
-      exporter: { title: 'Fuera de rango antes de la entrega a la naviera', body: `Duró ${v.hours} y llegó a ${v.peak}. Reúne los registros de preenfriado y las temperaturas de pulpa al cargar.` },
-      carrier: { title: '«Nos entregaron cerezas calientes»', body: `El sensor muestra ${v.hours} fuera de rango, con un máximo de ${v.peak}, antes de que recibiéramos la carga.` },
+      exporter: { title: 'Fuera de rango antes de la entrega a la naviera', body: `Duró ${v.hours} y llegó a ${v.peak}. Reúne los registros de enfriado o congelado y las temperaturas del producto al cargar.` },
+      carrier: { title: '«Nos entregaron la carga sin el frío necesario»', body: `El sensor muestra ${v.hours} fuera de rango, con un máximo de ${v.peak}, antes de que recibiéramos la carga.` },
     }),
     OUT_OF_RANGE_AT_HANDOVER: (v) => ({
       exporter: { title: 'Fuera de rango al entregarla a la naviera', body: `La primera lectura fue de ${v.temp}, con una consigna de ${v.set}. Busca una inspección de carga que lo explique.` },
       carrier: { title: '«Venía fuera de rango cuando la recibimos»', body: `La primera lectura bajo nuestra custodia fue de ${v.temp}. La consigna era de ${v.set}.` },
     }),
     CONTAINER_CONTRADICTS_CARGO: (v) => ({
-      exporter: { title: 'El registro del contenedor se ve normal', body: 'Los dos sensores miden lugares distintos. Reúne la ubicación del sensor, su certificado de calibración y las temperaturas de pulpa al llegar.' },
+      exporter: { title: 'El registro del contenedor se ve normal', body: 'Los dos sensores miden lugares distintos. Reúne la ubicación del sensor, su certificado de calibración y las temperaturas del producto al llegar.' },
       carrier: { title: '«Nuestro contenedor funcionó siempre»', body: `Tu sensor llegó a ${v.peak}, pero el aire de retorno no muestra un alza sostenida en esas ${v.hours}.` },
     }),
     CONTAINER_DATA_MISSING: () => ({
@@ -391,13 +393,13 @@ const es: Texts = {
   alert: 'Alerta',
   events: {
     handover: () => ({ title: 'La naviera recibe el contenedor', body: 'Desde aquí hay dos registros para comparar.' }),
-    sailed: () => ({ title: 'El barco zarpa de San Antonio', body: 'Próximo puerto: Shanghái, en 23 días.' }),
+    sailed: () => ({ title: 'El barco zarpa del puerto de origen', body: 'La naviera tiene la carga hasta la entrega.' }),
     offline: () => ({ title: 'El sensor del pallet pierde cobertura móvil', body: 'Es lo esperable en altamar. Sus lecturas se guardan, no se pierden.' }),
     online: (v) => ({ title: 'El sensor del pallet vuelve a conectarse', body: `Entrega de una vez ${v.count} lecturas guardadas.` }),
-    delivered: () => ({ title: 'Contenedor entregado en Shanghái', body: 'Empieza a correr el plazo de aviso.' }),
+    delivered: () => ({ title: 'Contenedor entregado en destino', body: 'Empieza a correr el plazo de aviso.' }),
     plannedPassed: () => ({ title: 'Pasó la fecha prevista de llegada', body: 'Pide por escrito a la naviera la causa y la nueva fecha.' }),
     containerOut: (v) => ({ title: 'El propio registro del contenedor salió de rango', body: `Aire de retorno a ${v.temp}. Avisa ahora a la naviera, cuando todavía puede actuar.` }),
-    cargoEarly: (v) => ({ title: 'Las cerezas están calientes antes de la entrega', body: `El pallet llegó a ${v.temp}. Enfríalas antes de que la naviera reciba el contenedor.` }),
+    cargoEarly: (v) => ({ title: 'A la carga le falta frío antes de la entrega', body: `El pallet llegó a ${v.temp}. Enfríala antes de que la naviera reciba el contenedor.` }),
     cargoConfirms: (v) => ({ title: 'El pallet confirma lo que informó el contenedor', body: `Llegó a ${v.temp}. Dos registros independientes coinciden.` }),
     cargoAlone: (v) => ({ title: 'Los dos registros se contradicen', body: `El pallet está a ${v.temp} y el contenedor no informa un alza sostenida. Pide una inspección antes del zarpe.` }),
   },
@@ -413,6 +415,19 @@ const es: Texts = {
 
 export const texts: Record<Lang, Texts> = { en, es };
 
+/** The names that change from one shipment to another. */
+export function tripTexts(t: Texts, lang: Lang, { cargo, route: { from, to } }: { cargo: Cargo; route: { from: string; to: string } }): Texts {
+  const spanish = lang === 'es';
+  const name = cargoName(cargo, lang);
+  const way = from && to ? (spanish ? `de ${from} a ${to}` : `from ${from} to ${to}`) : '';
+  const route = [name, way].filter(Boolean).join(name && way ? (spanish ? ', ' : ' ') : '');
+  return {
+    ...t,
+    legs: { ...t.legs, ...(from && { port: spanish ? `Puerto ${from}` : `Port of ${from}` }), ...(to && { destination: to }) },
+    route: route && `${route[0]!.toUpperCase()}${route.slice(1)}.`,
+  };
+}
+
 export function formatters(lang: Lang) {
   const locale = lang === 'es' ? 'es-CL' : 'en-GB';
   const one = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -420,7 +435,14 @@ export function formatters(lang: Lang) {
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const moment = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
   const longDay = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const degrees = (c: number) => upToOne.format(c).replace('-', '−');
   return {
+    lang,
+    /** A published range. Without a lower end, it reads "or colder". */
+    range: (low: number | null, high: number) =>
+      low === null ? `${degrees(high)}\u00a0°C ${lang === 'es' ? 'o menos' : 'or colder'}`
+        : low === high ? `${degrees(high)}\u00a0°C`
+          : `${degrees(low)} ${lang === 'es' ? 'a' : 'to'} ${degrees(high)}\u00a0°C`,
     number: (n: number) => upToOne.format(n),
     temp: (c: number) => `${one.format(Math.abs(c) < 0.05 ? 0 : c).replace('-', '−')}\u00a0°C`,
     hours: (minutes: number) => `${upToOne.format(minutes / 60)}\u00a0h`,

@@ -7,11 +7,11 @@
 
 Cross-examines the temperature logs of a refrigerated container before the carrier does.
 
-Built around Chilean cherries, which cross the Pacific on dedicated ships in about 23 days. When a container arrives warm or late, a small exporter has days to gather evidence. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, and lists the weak points of the exporter's own case.
+For any food that travels refrigerated or frozen: fruit, vegetables, meat, fish and seafood, dairy. When a container arrives warm or late, the exporter has days to gather evidence. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, and lists the weak points of the exporter's own case.
 
 **Live preview:** https://preview-jxgm--reefer-witness.amplify.app
 
-**Status:** four sample cherry shipments, analysis of your own files, accounts and sealed cases. Real connections to carriers and devices come next.
+**Status:** four sample shipments (cherries, frozen salmon, avocados and chilled pork), analysis of your own files, accounts and sealed cases. Real connections to carriers and devices come next.
 
 ## Run it
 
@@ -55,9 +55,11 @@ Every message is sealed with SHA-256 together with the one before it (`src/feeds
 
 "Analyze your own container" takes the recorder's CSV, the container's log if you have it, and the dates of the trip. The analysis runs in the browser and needs no account.
 
+Choose the product to see its published temperature: the USDA's Handbook 669 for chilled food and the Codex Alimentarius code CAC/RCP 8-1976 for frozen food. It is a reference only; the analysis uses the limits you enter. Frozen cargo has no lower limit, so only warming counts.
+
 It also compares what the carrier promised with what happened: the booked departure, the agreed delivery and the longest transit in the contract. A cooling failure during the extra days is tied to the delay.
 
-The chart always names its container, with the route, vessel, booking, bill of lading and seal. The paper trail gets the same treatment. The app lists the documents that back each claim, says what each one proves, and reports contradictions: a mistyped container number (ISO 6346 check digit), a bill of lading dated on another day, or a DUS (the Chilean export declaration) dated after the booked departure. Documents never leave the browser; only their SHA-256 fingerprint is kept.
+The chart always names its container, with the product, route, vessel, booking, bill of lading and seal. The paper trail gets the same treatment. The app lists the documents that back each claim, says what each one proves, and reports contradictions: a mistyped container number (ISO 6346 check digit), a bill of lading dated on another day, or a DUS (the Chilean export declaration) dated after the booked departure. Documents never leave the browser; only their SHA-256 fingerprint is kept.
 
 ## How it uses AWS Amplify
 
@@ -89,13 +91,13 @@ The rules are deterministic, so the same files always give the same result.
 
 ## Limits
 
-- The set point in `cases/` follows the UC Davis optimum for cherries (-0.5 ± 0.5 °C). The tolerance is a demo value. Use the limits agreed for your product and contract.
+- The limits in `cases/` are demo values. Use the ones agreed for your product and contract.
 - The engine shows when temperatures left the range. It does not prove that this caused the damage.
 - The app checks that documents agree with each other. It does not certify that they are authentic.
 - The seal shows that a file has not changed since it was saved. It does not show that its readings are true.
 - Deadlines depend on the applicable law and contract. This is not legal advice.
 
-All data in `cases/` is synthetic.
+All data in `cases/` is synthetic, and so are the container, booking, bill of lading, seal and DUS numbers of the samples. They follow the usual formats, but no real shipment is represented.
 
 ## License
 

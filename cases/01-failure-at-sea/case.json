@@ -1,15 +1,15 @@
 {
   "id": "01-failure-at-sea",
-  "title": "Cooling failure at sea",
+  "title": "Cherries: cooling failure at sea",
   "synthetic": true,
-  "cargo": "cherries",
+  "product": "cherries",
   "from": "San Antonio",
   "to": "Shanghai",
   "plannedDelivery": "2026-12-15T20:00:00.000Z",
   "legs": [
     {
       "id": "packhouse",
-      "name": "Packhouse",
+      "name": "Plant",
       "custodian": "shipper",
       "start": "2026-11-20T08:00:00.000Z",
       "end": "2026-11-21T08:00:00.000Z"

@@ -48,7 +48,7 @@ function addToLegs(shares: Map<string, LegShare>, legs: CustodyLeg[], a: Reading
 /** Duration runs from first to last out-of-range reading, so it never claims more than was recorded. */
 export function findExcursions(readings: Reading[], legs: CustodyLeg[], th: Thresholds): Excursion[] {
   const found: Excursion[] = [];
-  for (const kind of ['warm', 'cold'] as const) {
+  for (const kind of th.frozen ? (['warm'] as const) : (['warm', 'cold'] as const)) {
     const over = (c: number) => (kind === 'warm' ? c - (th.setpointC + th.toleranceC) : th.setpointC - th.toleranceC - c);
     let run: Reading[] = [];
     const close = () => {
@@ -168,7 +168,7 @@ export function analyze(input: CaseInput): Analysis {
   }
 
   const atHandover = cargo.find((r) => r.t >= handover);
-  if (atHandover && (atHandover.t - handover) / MIN <= th.maxGapMin && Math.abs(atHandover.c - th.setpointC) > th.toleranceC) {
+  if (atHandover && (atHandover.t - handover) / MIN <= th.maxGapMin && (th.frozen ? atHandover.c - th.setpointC : Math.abs(atHandover.c - th.setpointC)) > th.toleranceC) {
     findings.push({
       code: 'OUT_OF_RANGE_AT_HANDOVER',
       side: 'against',

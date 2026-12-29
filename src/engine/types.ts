@@ -20,6 +20,8 @@ export interface Thresholds {
   setpointC: number;
   /** Allowed deviation above or below the set point. */
   toleranceC: number;
+  /** Frozen cargo: only warming counts, because extra cold does it no harm. */
+  frozen?: boolean;
   /** Shorter deviations are ignored, e.g. defrost cycles. */
   minExcursionMin: number;
   /** Two readings further apart than this leave a data gap. */

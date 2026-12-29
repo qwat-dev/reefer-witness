@@ -35,6 +35,15 @@ test('detects cold excursions (freezing risk)', () => {
   assert.equal(e!.peakC, -4);
 });
 
+test('extra cold is not a failure for frozen cargo, but warming is', () => {
+  const frozen = { ...thresholds, setpointC: -18, toleranceC: 3, frozen: true };
+  const cold = series(() => -25);
+  assert.deepEqual(analyze({ cargo: cold, container: series(() => -25, 10), legs, thresholds: frozen }).findings.map((f) => f.code), ['NO_CARRIER_EXCURSION']);
+  const [e, ...rest] = findExcursions(series((h) => (h >= 12 && h <= 15 ? -10 : -25)), legs, frozen);
+  assert.equal(e!.kind, 'warm');
+  assert.equal(rest.length, 0);
+});
+
 test('a data gap splits an excursion instead of being counted as warm time', () => {
   const cargo = series((h) => (h >= 11 && h <= 18 ? 3 : 0)).filter((r) => r.t < 13 * H || r.t > 16 * H);
   const found = findExcursions(cargo, legs, thresholds);

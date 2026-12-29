@@ -4,6 +4,7 @@ import type { CustodyLeg, Reading } from '../engine/index.ts';
 import type { DemoCase } from './cases.ts';
 import { paperProblems } from './papers.ts';
 import type { Papers } from './papers.ts';
+import { FROZEN_FROM_C } from './products.ts';
 
 const DAY = 86_400_000;
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -16,6 +17,9 @@ export interface Columns {
 
 /** Dates are local "YYYY-MM-DDTHH:MM" values, read with `offset`. This is what a saved case stores. */
 export interface OwnDetails {
+  /** Id of a listed product, "other", or empty. */
+  product: string;
+  productName: string;
   from: string;
   to: string;
   offset: string;
@@ -138,7 +142,7 @@ export function buildOwnCase(details: OwnDetails, cargoCsv: string, containerCsv
     cargo: readFile('cargo', cargoCsv, details.cargo, details.offset, [loaded, end]),
     container: containerCsv === null || !details.container ? [] : readFile('container', containerCsv, details.container, details.offset, [loaded, end]),
     legs,
-    thresholds: { setpointC, toleranceC, minExcursionMin: 120, maxGapMin: 90 },
+    thresholds: { setpointC, toleranceC, minExcursionMin: 120, maxGapMin: 90, frozen: setpointC <= FROZEN_FROM_C },
     voyage: {
       departure: sailed,
       ...(plannedDeparture === undefined ? {} : { plannedDeparture }),
@@ -154,6 +158,7 @@ export function buildOwnCase(details: OwnDetails, cargoCsv: string, containerCsv
     input,
     analysis: analyze(input),
     delivery: delivered,
+    cargo: { product: details.product, productName: details.productName },
     route: { from: details.from, to: details.to },
     papers: details.papers,
     paperProblems: paperProblems(details.papers, details),

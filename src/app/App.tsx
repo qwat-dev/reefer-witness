@@ -6,7 +6,7 @@ import { OwnCase } from './OwnCase.tsx';
 import { ownTexts } from './ownText.ts';
 import { ShipmentView } from './ShipmentView.tsx';
 import { linePath } from './Strip.tsx';
-import { formatters, texts } from './text.ts';
+import { formatters, texts, tripTexts } from './text.ts';
 import type { Lang, Side } from './text.ts';
 
 const OWN = 'own';
@@ -21,10 +21,10 @@ function initial() {
   };
 }
 
-function Spark({ readings, maxGapMin }: { readings: Reading[]; maxGapMin: number }) {
+function Spark({ readings, maxGapMin, setpointC }: { readings: Reading[]; maxGapMin: number; setpointC: number }) {
   const first = readings[0]!.t;
   const last = readings.at(-1)!.t;
-  const d = linePath(readings, (t) => ((t - first) / (last - first)) * 96, (c) => 24 - c * 3.2, maxGapMin * 60_000);
+  const d = linePath(readings, (t) => ((t - first) / (last - first)) * 96, (c) => 23 - (c - setpointC) * 3.2, maxGapMin * 60_000);
   return (
     <svg className="spark" viewBox="0 0 96 28" preserveAspectRatio="none" aria-hidden="true">
       <path d={d} />
@@ -64,7 +64,7 @@ export function App() {
       <nav className="cases" aria-label={t.chooseCase}>
         {demoCases.map((c) => (
           <button key={c.id} type="button" aria-pressed={c.id === caseId} onClick={() => setView((v) => ({ ...v, caseId: c.id }))}>
-            <Spark readings={c.input.cargo} maxGapMin={c.input.thresholds.maxGapMin} />
+            <Spark readings={c.input.cargo} maxGapMin={c.input.thresholds.maxGapMin} setpointC={c.input.thresholds.setpointC} />
             <span>{t.caseTitles[c.id]}</span>
           </button>
         ))}
@@ -76,7 +76,7 @@ export function App() {
 
       {shipment && (
         <main>
-          <ShipmentView key={shipment.id} shipment={shipment} sample side={side} onSide={onSide} t={t} o={ownTexts[lang]} f={f} />
+          <ShipmentView key={shipment.id} shipment={shipment} sample side={side} onSide={onSide} t={tripTexts(t, lang, shipment)} o={ownTexts[lang]} f={f} />
           <footer>{t.footer}</footer>
         </main>
       )}

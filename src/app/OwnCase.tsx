@@ -8,11 +8,12 @@ import { sampleFiles } from './cases.ts';
 import type { DemoCase } from './cases.ts';
 import { buildOwnCase, decodeFile, guessColumns, MAX_FILE_BYTES, OwnCaseError } from './own.ts';
 import type { Columns, DateField, FileField, OwnDetails } from './own.ts';
-import { neutralTexts, ownTexts } from './ownText.ts';
+import { ownCaseTexts, ownTexts } from './ownText.ts';
 import type { OwnTexts } from './ownText.ts';
 import { noPapers } from './papers.ts';
 import type { Papers } from './papers.ts';
 import { PapersForm } from './PapersView.tsx';
+import { GROUPS, OTHER, PRODUCT_IDS, PRODUCTS, productOf } from './products.ts';
 import { ShipmentView } from './ShipmentView.tsx';
 import { formatters, texts } from './text.ts';
 import type { Lang, Side } from './text.ts';
@@ -23,6 +24,8 @@ interface PickedFile {
   columns: Columns;
 }
 interface Draft {
+  product: string;
+  productName: string;
   from: string;
   to: string;
   offset: string;
@@ -46,7 +49,7 @@ const OFFSETS = ['-12:00', '-11:00', '-10:00', '-09:00', '-08:00', '-07:00', '-0
   '+01:00', '+02:00', '+03:00', '+04:00', '+05:00', '+05:30', '+06:00', '+07:00', '+08:00', '+09:00', '+10:00', '+11:00', '+12:00', '+13:00'];
 
 const emptyDraft: Draft = {
-  from: '', to: '', offset: '-03:00',
+  product: '', productName: '', from: '', to: '', offset: '-03:00',
   dates: { loaded: '', handover: '', sailed: '', delivered: '', planned: '', plannedSailing: '' },
   transit: '', papers: noPapers(),
   setpoint: '', tolerance: '',
@@ -56,22 +59,15 @@ const emptyDraft: Draft = {
 const picked = (name: string, text: string): PickedFile => ({ name, text, columns: guessColumns(text) });
 
 function sampleDraft(): Draft {
-  const { meta, cargo, container } = sampleFiles;
+  const { meta, cargo, container, papers } = sampleFiles;
   const [packhouse, port, sea] = meta.legs;
   const local = (iso: string) => iso.slice(0, 16);
   return {
-    from: meta.from, to: meta.to, offset: 'Z',
-    // The promised dates and the documents are invented, like the rest of the sample.
+    product: meta.product, productName: '', from: meta.from, to: meta.to, offset: 'Z',
+    // The promised dates are invented, like the rest of the sample.
     dates: { loaded: local(packhouse!.start), handover: local(port!.start), sailed: local(sea!.start), delivered: local(sea!.end), plannedSailing: '2026-11-21T12:00', planned: '2026-12-11T20:00' },
     transit: '20',
-    papers: {
-      references: { contract: 'DEMO-2026', booking: 'DEMO-BK-01', billOfLading: 'DEMO-BL-01', container: 'CSQU3054383', seal: 'DEMO-SEAL', vessel: 'Demo Vessel', voyage: '001W' },
-      documents: {
-        bookingConfirmation: { number: 'DEMO-BK-01', date: '2026-11-10', sha256: '', fileName: '' },
-        dus: { number: 'DEMO-DUS-01', date: '2026-11-20', sha256: '', fileName: '' },
-        billOfLading: { number: 'DEMO-BL-01', date: '2026-11-22', sha256: '', fileName: '' },
-      },
-    },
+    papers,
     setpoint: String(meta.thresholds.setpointC), tolerance: String(meta.thresholds.toleranceC),
     files: { cargo: picked('cargo.csv', cargo), container: picked('container.csv', container) },
   };
@@ -79,8 +75,8 @@ function sampleDraft(): Draft {
 
 const toNumber = (text: string) => (text.trim() === '' ? NaN : Number(text.trim().replace(',', '.').replace('−', '-')));
 
-const detailsOf = ({ from, to, offset, dates, transit, papers, setpoint, tolerance, files }: Draft, cargo: PickedFile): OwnDetails => ({
-  from: from.trim(), to: to.trim(), offset, ...dates,
+const detailsOf = ({ product, productName, from, to, offset, dates, transit, papers, setpoint, tolerance, files }: Draft, cargo: PickedFile): OwnDetails => ({
+  product, productName: product === OTHER ? productName.trim() : '', from: from.trim(), to: to.trim(), offset, ...dates,
   maxTransitDays: transit.trim() === '' ? null : toNumber(transit), papers,
   setpointC: toNumber(setpoint), toleranceC: toNumber(tolerance),
   cargo: cargo.columns, container: files.container?.columns ?? null,
@@ -88,7 +84,8 @@ const detailsOf = ({ from, to, offset, dates, transit, papers, setpoint, toleran
 
 function draftOf({ details: d, cargo_csv, container_csv }: SavedCaseFiles): Draft {
   return {
-    from: d.from, to: d.to, offset: d.offset,
+    // Cases saved before the product existed do not have it.
+    product: d.product ?? '', productName: d.productName ?? '', from: d.from, to: d.to, offset: d.offset,
     dates: { loaded: d.loaded, handover: d.handover, sailed: d.sailed, delivered: d.delivered, planned: d.planned, plannedSailing: d.plannedSailing },
     transit: d.maxTransitDays === null ? '' : String(d.maxTransitDays), papers: d.papers,
     setpoint: String(d.setpointC), tolerance: String(d.toleranceC),
@@ -168,8 +165,9 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
   const [problem, setProblem] = useState<BackendProblem | null>(null);
   /** Undefined until the session has been checked. */
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  const listed = productOf(draft.product);
   const top = useRef<HTMLDivElement>(null);
-  const t = neutralTexts(texts[lang], lang, result?.details.from ?? '', result?.details.to ?? '');
+  const t = ownCaseTexts(texts[lang], lang, result?.shipment ?? null);
 
   useEffect(() => {
     if (!active || !hasBackend || user !== undefined) return;
@@ -299,6 +297,20 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
           <fieldset>
             <legend>{o.trip}</legend>
             <div className="fields">
+              <Field label={o.product} note={o.optional}>
+                {(id) => (
+                  <select id={id} value={draft.product} onChange={(e) => change({ product: e.target.value })}>
+                    <option value="">{o.chooseProduct}</option>
+                    {GROUPS.map((g) => (
+                      <optgroup key={g} label={o.groups[g]}>
+                        {PRODUCT_IDS.filter((p) => PRODUCTS[p].group === g).map((p) => <option key={p} value={p}>{PRODUCTS[p].name[lang]}</option>)}
+                      </optgroup>
+                    ))}
+                    <option value={OTHER}>{o.otherProduct}</option>
+                  </select>
+                )}
+              </Field>
+              {draft.product === OTHER && <Field label={o.productName}>{(id) => <input id={id} maxLength={60} value={draft.productName} onChange={(e) => change({ productName: e.target.value })} />}</Field>}
               <Field label={o.from} note={o.optional}>{(id) => <input id={id} maxLength={60} value={draft.from} onChange={(e) => change({ from: e.target.value })} />}</Field>
               <Field label={o.to} note={o.optional}>{(id) => <input id={id} maxLength={60} value={draft.to} onChange={(e) => change({ to: e.target.value })} />}</Field>
               {DATES.map((field) => (
@@ -331,7 +343,7 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
               <Field label={o.setpoint}>{(id) => <input id={id} inputMode="text" value={draft.setpoint} onChange={(e) => change({ setpoint: e.target.value })} />}</Field>
               <Field label={o.tolerance}>{(id) => <input id={id} inputMode="decimal" value={draft.tolerance} onChange={(e) => change({ tolerance: e.target.value })} />}</Field>
             </div>
-            <p className="help">{o.limitsHelp}</p>
+            <p className="help">{listed && `${o.published(listed.name[lang], f.range(listed.low, listed.high), listed.varies === true, listed.group === 'frozen')} `}{o.limitsHelp}</p>
           </fieldset>
           <div>
             {error && <p className="form-error" role="alert">{error}</p>}

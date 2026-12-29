@@ -1,15 +1,15 @@
 {
   "id": "03-sensors-disagree",
-  "title": "Sensors disagree at the port",
+  "title": "Avocados: sensors disagree at the port",
   "synthetic": true,
-  "cargo": "cherries",
+  "product": "avocados",
   "from": "San Antonio",
-  "to": "Shanghai",
-  "plannedDelivery": "2026-12-15T20:00:00.000Z",
+  "to": "Rotterdam",
+  "plannedDelivery": "2026-12-20T20:00:00.000Z",
   "legs": [
     {
       "id": "packhouse",
-      "name": "Packhouse",
+      "name": "Plant",
       "custodian": "shipper",
       "start": "2026-11-20T08:00:00.000Z",
       "end": "2026-11-21T08:00:00.000Z"
@@ -26,18 +26,18 @@
       "name": "Sea voyage",
       "custodian": "carrier",
       "start": "2026-11-22T20:00:00.000Z",
-      "end": "2026-12-15T20:00:00.000Z"
+      "end": "2026-12-20T20:00:00.000Z"
     },
     {
       "id": "destination",
-      "name": "Shanghai warehouse",
+      "name": "Rotterdam warehouse",
       "custodian": "consignee",
-      "start": "2026-12-15T20:00:00.000Z",
-      "end": "2026-12-16T20:00:00.000Z"
+      "start": "2026-12-20T20:00:00.000Z",
+      "end": "2026-12-21T20:00:00.000Z"
     }
   ],
   "thresholds": {
-    "setpointC": -0.5,
+    "setpointC": 5,
     "toleranceC": 1,
     "minExcursionMin": 120,
     "maxGapMin": 90

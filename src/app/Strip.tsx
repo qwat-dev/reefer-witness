@@ -123,19 +123,20 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
   const plot = { w: Math.max(0, width - M.left - M.right), h: height - M.top - M.bottom };
   const [yMin, yMax] = useMemo(() => {
     // A loop, because a long file has too many readings to spread into Math.max.
-    let min = -2;
+    let min = th.setpointC - th.toleranceC - 0.5;
     let max = -Infinity;
     for (const { c } of [...input.cargo, ...input.container]) {
       min = Math.min(min, c);
       max = Math.max(max, c);
     }
     return [Math.floor(min), Math.ceil(max + 0.4)];
-  }, [input]);
+  }, [input, th]);
   const x = (time: number) => M.left + ((time - shown[0]) / (shown[1] - shown[0])) * plot.w;
   const y = (c: number) => M.top + ((yMax - c) / (yMax - yMin)) * plot.h;
   const gapMs = th.maxGapMin * 60_000;
   const high = th.setpointC + th.toleranceC;
-  const low = th.setpointC - th.toleranceC;
+  // Frozen cargo has no lower limit.
+  const low = th.frozen ? yMin : th.setpointC - th.toleranceC;
   const { ticks, hourly } = dayTicks(shown, plot.w);
 
   const late = analysis.findings.some((finding) => finding.code === 'DELIVERED_LATE');

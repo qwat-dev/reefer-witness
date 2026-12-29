@@ -2,6 +2,9 @@ import type { CsvError } from '../engine/index.ts';
 import type { BackendProblem } from './backend.ts';
 import type { DateField, FileField, OwnProblem } from './own.ts';
 import type { DocumentKind, PaperProblem, Reference } from './papers.ts';
+import type { Group } from './products.ts';
+import type { DemoCase } from './cases.ts';
+import { tripTexts } from './text.ts';
 import type { Lang, Texts } from './text.ts';
 
 export interface OwnTexts {
@@ -34,6 +37,12 @@ export interface OwnTexts {
   route: string;
   vesselVoyage: string;
   short: Record<'container' | 'booking' | 'billOfLading' | 'seal', string>;
+  product: string;
+  chooseProduct: string;
+  otherProduct: string;
+  productName: string;
+  groups: Record<Group, string>;
+  published: (name: string, range: string, varies: boolean, frozen: boolean) => string;
   sampleContainer: string;
   noContainer: string;
   documentCount: (have: number, needed: number) => string;
@@ -100,7 +109,7 @@ export interface OwnTexts {
 
 const enFile = { cargo: 'cargo recorder file', container: 'container file' };
 const enDates: Record<DateField, string> = {
-  loaded: 'Loading at the packhouse', handover: 'Handover to the carrier', sailed: 'Departure', delivered: 'Delivery', planned: 'Agreed delivery', plannedSailing: 'Booked departure',
+  loaded: 'Loading at the plant', handover: 'Handover to the carrier', sailed: 'Departure', delivered: 'Delivery', planned: 'Agreed delivery', plannedSailing: 'Booked departure',
 };
 const enCsv = (file: string, { problem, line, value }: CsvError) =>
   `In the ${file}${line === null ? '' : `, line ${line}`}: ${
@@ -115,7 +124,7 @@ const en: OwnTexts = {
   sample: 'Fill in with a sample',
   files: 'Files',
   file: { cargo: 'Cargo recorder (CSV)', container: 'Container log (CSV, optional)' },
-  fileHelp: { cargo: 'The recorder that travelled with the fruit.', container: 'The download from the container unit. Ask the carrier for it.' },
+  fileHelp: { cargo: 'The recorder that travelled with the cargo.', container: 'The download from the container unit. Ask the carrier for it.' },
   noFile: 'Choose a file',
   remove: 'Remove file',
   timeColumn: 'Time column',
@@ -146,6 +155,12 @@ const en: OwnTexts = {
   route: 'Route',
   vesselVoyage: 'Vessel / voyage',
   short: { container: 'Container', booking: 'Booking', billOfLading: 'B/L', seal: 'Seal' },
+  product: 'Product',
+  chooseProduct: 'Choose a product',
+  otherProduct: 'Another product',
+  productName: 'Name of the product',
+  groups: { fruit: 'Fresh fruit', vegetables: 'Fresh vegetables', meat: 'Chilled meat', seafood: 'Fresh fish and seafood', dairy: 'Dairy', frozen: 'Frozen food' },
+  published: (n, r, varies, frozen) => `${n}: published reference ${r} (${frozen ? 'Codex Alimentarius, CAC/RCP 8-1976' : 'USDA Handbook 669'})${varies ? ', depending on the variety and origin' : ''}.`,
   sampleContainer: 'Sample container',
   noContainer: 'No container number',
   documentCount: (h, n) => `${h} of ${n} ${n === 1 ? 'document' : 'documents'}`,
@@ -169,7 +184,7 @@ const en: OwnTexts = {
   limits: 'Allowed temperature',
   setpoint: 'Set point (°C)',
   tolerance: 'Tolerance (± °C)',
-  limitsHelp: 'Use the limits in your contract.',
+  limitsHelp: 'Use the limits in your contract. From −10 °C down, the cargo counts as frozen and only warming is a failure.',
   analyze: 'Analyze',
   edit: 'Edit the data',
   tooBig: (n) => `“${n}” is larger than 2 MB. Export it with fewer readings.`,
@@ -238,7 +253,7 @@ const en: OwnTexts = {
 
 const esFile = { cargo: 'el archivo del sensor de la carga', container: 'el archivo del contenedor' };
 const esDates: Record<DateField, string> = {
-  loaded: 'Carga en el packing', handover: 'Entrega a la naviera', sailed: 'Zarpe', delivered: 'Entrega en destino', planned: 'Entrega acordada', plannedSailing: 'Zarpe reservado',
+  loaded: 'Carga en la planta', handover: 'Entrega a la naviera', sailed: 'Zarpe', delivered: 'Entrega en destino', planned: 'Entrega acordada', plannedSailing: 'Zarpe reservado',
 };
 const esCsv = (file: string, { problem, line, value }: CsvError) =>
   `En ${file}${line === null ? '' : `, línea ${line}`}: ${
@@ -253,7 +268,7 @@ const es: OwnTexts = {
   sample: 'Llenar con un ejemplo',
   files: 'Archivos',
   file: { cargo: 'Sensor de la carga (CSV)', container: 'Registro del contenedor (CSV, opcional)' },
-  fileHelp: { cargo: 'El sensor que viajó con la fruta.', container: 'La descarga del equipo del contenedor. Pídesela a la naviera.' },
+  fileHelp: { cargo: 'El sensor que viajó con la carga.', container: 'La descarga del equipo del contenedor. Pídesela a la naviera.' },
   noFile: 'Elegir un archivo',
   remove: 'Quitar archivo',
   timeColumn: 'Columna de hora',
@@ -284,6 +299,12 @@ const es: OwnTexts = {
   route: 'Ruta',
   vesselVoyage: 'Nave / viaje',
   short: { container: 'Contenedor', booking: 'Booking', billOfLading: 'B/L', seal: 'Sello' },
+  product: 'Producto',
+  chooseProduct: 'Elige un producto',
+  otherProduct: 'Otro producto',
+  productName: 'Nombre del producto',
+  groups: { fruit: 'Fruta fresca', vegetables: 'Verduras frescas', meat: 'Carne refrigerada', seafood: 'Pescados y mariscos frescos', dairy: 'Lácteos', frozen: 'Congelados' },
+  published: (n, r, varies, frozen) => `${n}: referencia publicada ${r} (${frozen ? 'Codex Alimentarius, CAC/RCP 8-1976' : 'USDA, manual 669'})${varies ? ', según variedad y origen' : ''}.`,
   sampleContainer: 'Contenedor de ejemplo',
   noContainer: 'Sin número de contenedor',
   documentCount: (h, n) => `${h} de ${n} ${n === 1 ? 'documento' : 'documentos'}`,
@@ -307,7 +328,7 @@ const es: OwnTexts = {
   limits: 'Temperatura permitida',
   setpoint: 'Consigna (°C)',
   tolerance: 'Tolerancia (± °C)',
-  limitsHelp: 'Usa los límites de tu contrato.',
+  limitsHelp: 'Usa los límites de tu contrato. Desde −10 °C hacia abajo, la carga se considera congelada y solo cuenta como falla que se caliente.',
   analyze: 'Analizar',
   edit: 'Editar los datos',
   tooBig: (n) => `«${n}» pesa más de 2 MB. Expórtalo con menos lecturas.`,
@@ -376,26 +397,19 @@ const es: OwnTexts = {
 
 export const ownTexts: Record<Lang, OwnTexts> = { en, es };
 
-/** The sample wording speaks of cherries that warmed up between San Antonio and Shanghai. A person's own case may be frozen fruit elsewhere. */
-export function neutralTexts(t: Texts, lang: Lang, from: string, to: string): Texts {
+/** The samples only warm up. A person's own cargo may also get too cold. */
+export function ownCaseTexts(base: Texts, lang: Lang, shipment: DemoCase | null): Texts {
   const spanish = lang === 'es';
+  const t = shipment ? tripTexts(base, lang, shipment) : base;
   const { exporter, carrier } = t.headline;
   return {
     ...t,
-    legs: {
-      ...t.legs,
-      port: from ? (spanish ? `Puerto ${from}` : `Port of ${from}`) : spanish ? 'Puerto de origen' : 'Port of origin',
-      destination: to || (spanish ? 'Destino' : 'Destination'),
-    },
-    legWhere: { ...t.legWhere, destination: spanish ? 'en destino' : 'at destination' },
     lateFacts: (d) => (spanish ? `Se entregó ${d} después de lo acordado.` : `Delivered ${d} later than agreed.`),
-    route: from && to ? (spanish ? `De ${from} a ${to}.` : `${from} to ${to}.`) : '',
     headline: {
       exporter: {
         ...exporter,
         holds: (w) => (spanish ? `La carga salió de rango ${w} y el registro del contenedor lo confirma` : `The cargo left its range ${w}, and the container’s own log confirms it`),
         contested: (w) => (spanish ? `La carga salió de rango ${w}, pero la evidencia es discutible` : `The cargo left its range ${w}, but the evidence can be disputed`),
-        late: (_, d) => (spanish ? `La carga llegó ${d} tarde, aunque nunca perdió el frío` : `The cargo arrived ${d} late, though it never lost its cold`),
       },
       carrier: {
         ...carrier,
