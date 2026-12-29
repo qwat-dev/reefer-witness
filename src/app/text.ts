@@ -49,6 +49,8 @@ export interface Texts {
   deadlines: string;
   visible: string;
   hidden: string;
+  delayed: string;
+  delayNote: string;
   deadlineNote: (delivery: string) => string;
   readings: string;
   readingsNote: (shown: number, total: number) => string;
@@ -171,6 +173,22 @@ const en: Texts = {
       exporter: { title: 'Two independent records agree', body: `The container’s return air also left the range while the cargo reached ${v.peak}. Ask for the full download and the alarm history.` },
       carrier: { title: 'The container’s log shows the same rise', body: 'Expect the argument to move from whether it happened to what caused it.' },
     }),
+    DEPARTED_LATE: (v) => ({
+      exporter: { title: `The ship left ${v.days} after the booked date`, body: 'The bill of lading, with its on-board date, proves the departure. The booking proves the date you were promised.' },
+      carrier: { title: `We sailed ${v.days} late`, body: 'Expect us to cite weather, port congestion or a clause that allows schedule changes. Ask for the cause in writing.' },
+    }),
+    HANDED_OVER_LATE: (v) => ({
+      exporter: { title: 'You handed over the cargo after the booked departure', body: `It was ${v.days} later. Look for the notice that changed the departure or the delivery window.` },
+      carrier: { title: '“Your cargo was not here when we were due to sail”', body: `We received it ${v.days} after the booked departure.` },
+    }),
+    TRANSIT_EXCEEDED: (v) => ({
+      exporter: { title: `The trip took ${v.days} longer than the contract allows`, body: 'Under article 985 of the Commercial Code, there is delay when delivery passes the agreed time. Show the clause and the loss it caused.' },
+      carrier: { title: `The trip ran ${v.days} over the agreed transit`, body: 'Expect the argument to be whether that transit was a commitment or only an estimate.' },
+    }),
+    EXCURSION_IN_EXTRA_TIME: (v) => ({
+      exporter: { title: 'The cooling failed during the extra days', body: `The cargo spent ${v.hours} out of range after it should have arrived, with a peak of ${v.peak}. Claim the delay and the cooling failure together.` },
+      carrier: { title: 'The failure happened after the agreed date', body: `Those ${v.hours} would not exist if the cargo had arrived on time.` },
+    }),
     DELIVERED_LATE: (v) => ({
       exporter: { title: `Delivered ${v.days} late`, body: 'Collect the booking with its announced transit time, the arrival notice, and the sale prices before and after that date.' },
       carrier: { title: `The ship arrived ${v.days} late`, body: 'The date is on record. Expect the argument to be about the cause, the contract terms and the limits of liability.' },
@@ -182,6 +200,8 @@ const en: Texts = {
   deadlines: 'Written notice in Chile',
   visible: 'Visible damage',
   hidden: 'Hidden damage',
+  delayed: 'Losses caused by delay',
+  delayNote: 'Delay has its own notice: after 60 consecutive days without one, the right to compensation lapses (article 1029).',
   deadlineNote: (d) => `Counted from delivery on ${d}. Chilean public holidays are taken into account. Commercial Code, article 1027. Confirm which law governs your contract.`,
   readings: 'Readings as a table',
   readingsNote: (s, t) => `Showing ${s} of ${t} moments in this part of the trip.`,
@@ -315,6 +335,22 @@ const es: Texts = {
       exporter: { title: 'Dos registros independientes coinciden', body: `El aire de retorno también salió de rango mientras la carga llegaba a ${v.peak}. Pide la descarga completa y el historial de alarmas.` },
       carrier: { title: 'El registro del contenedor muestra la misma alza', body: 'La discusión pasará de si ocurrió a qué la causó.' },
     }),
+    DEPARTED_LATE: (v) => ({
+      exporter: { title: `El barco zarpó ${v.days} después de la fecha reservada`, body: 'El conocimiento de embarque, con su fecha de puesta a bordo, prueba el zarpe. La reserva prueba la fecha que te prometieron.' },
+      carrier: { title: `Zarpamos ${v.days} tarde`, body: 'Alegaremos clima, congestión del puerto o una cláusula que permite cambiar el itinerario. Pide la causa por escrito.' },
+    }),
+    HANDED_OVER_LATE: (v) => ({
+      exporter: { title: 'Entregaste la carga después del zarpe reservado', body: `Fue ${v.days} más tarde. Busca el aviso que cambió el zarpe o la ventana de entrega.` },
+      carrier: { title: '«Su carga no estaba cuando debíamos zarpar»', body: `La recibimos ${v.days} después del zarpe reservado.` },
+    }),
+    TRANSIT_EXCEEDED: (v) => ({
+      exporter: { title: `El viaje duró ${v.days} más de lo que permite el contrato`, body: 'Según el artículo 985 del Código de Comercio, hay retraso cuando la entrega supera el plazo acordado. Muestra la cláusula y el perjuicio que causó.' },
+      carrier: { title: `El viaje superó en ${v.days} el tránsito acordado`, body: 'La discusión será si ese tránsito era un compromiso o solo una estimación.' },
+    }),
+    EXCURSION_IN_EXTRA_TIME: (v) => ({
+      exporter: { title: 'El frío falló durante los días extra', body: `La carga pasó ${v.hours} fuera de rango cuando ya debía haber llegado, con un máximo de ${v.peak}. Reclama juntos el atraso y la falla de frío.` },
+      carrier: { title: 'La falla ocurrió después de la fecha acordada', body: `Esas ${v.hours} no existirían si la carga hubiera llegado a tiempo.` },
+    }),
     DELIVERED_LATE: (v) => ({
       exporter: { title: `Se entregó ${v.days} tarde`, body: 'Reúne la reserva con el tránsito anunciado, el aviso de llegada y los precios de venta antes y después de esa fecha.' },
       carrier: { title: `El barco llegó ${v.days} tarde`, body: 'La fecha está registrada. La discusión será sobre la causa, el contrato y los límites de responsabilidad.' },
@@ -326,6 +362,8 @@ const es: Texts = {
   deadlines: 'Aviso por escrito en Chile',
   visible: 'Daño visible',
   hidden: 'Daño no visible',
+  delayed: 'Perjuicios por el atraso',
+  delayNote: 'El atraso tiene su propio aviso: si no se da en 60 días consecutivos, el derecho a indemnización caduca (artículo 1029).',
   deadlineNote: (d) => `Se cuenta desde la entrega del ${d}. Considera los feriados chilenos. Código de Comercio, artículo 1027. Confirma qué ley rige tu contrato.`,
   readings: 'Lecturas en tabla',
   readingsNote: (s, t) => `Se muestran ${s} de ${t} momentos de esta parte del viaje.`,

@@ -1,0 +1,111 @@
+/** Accounts and saved cases, on the Amplify backend. The SDK loads only when someone opens this part of the app. */
+import type { OwnDetails } from './own.ts';
+
+export interface User {
+  id: string;
+  email: string;
+}
+export interface SavedCase {
+  id: string;
+  name: string;
+  sealed_at: string;
+}
+export interface SavedCaseFiles extends SavedCase {
+  details: OwnDetails;
+  cargo_csv: string;
+  container_csv: string | null;
+  cargo_sha256: string;
+  container_sha256: string | null;
+}
+
+export type BackendProblem = 'OFFLINE' | 'CREDENTIALS' | 'EMAIL_TAKEN' | 'EMAIL_INVALID' | 'PASSWORD_SHORT' | 'TOO_MANY' | 'FULL' | 'SIGNED_OUT' | 'UNKNOWN';
+export class BackendError extends Error {
+  readonly problem: BackendProblem;
+  constructor(problem: BackendProblem) {
+    super(problem);
+    this.name = 'BackendError';
+    this.problem = problem;
+  }
+}
+
+const url: string = import.meta.env.AMPLIFY_BACKEND_URL;
+const key: string = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY;
+export const hasBackend = url !== '' && key !== '';
+
+const connect = async () => (await import('@aws-amplifygen3/backend-client-js')).createClient(url, key);
+let client: ReturnType<typeof connect> | undefined;
+async function backend() {
+  client ??= connect();
+  try {
+    return await client;
+  } catch {
+    client = undefined;
+    throw new BackendError('OFFLINE');
+  }
+}
+
+function check(error: unknown): void {
+  if (!error) return;
+  const { code = '', status, message = '' } = error as { code?: string; status?: number; message?: string };
+  console.error('Backend:', status, code, message);
+  if (/INVALID_EMAIL_OR_PASSWORD/.test(code)) throw new BackendError('CREDENTIALS');
+  if (/USER_ALREADY_EXISTS/.test(code)) throw new BackendError('EMAIL_TAKEN');
+  if (/INVALID_EMAIL/.test(code)) throw new BackendError('EMAIL_INVALID');
+  if (/PASSWORD_TOO_(SHORT|LONG)/.test(code)) throw new BackendError('PASSWORD_SHORT');
+  if (message.includes('saved_cases_limit')) throw new BackendError('FULL');
+  if (status === 429) throw new BackendError('TOO_MANY');
+  if (code === '42501' || status === 401) throw new BackendError('SIGNED_OUT');
+  if (status === 0 || /failed to fetch|networkerror|load failed/i.test(message)) throw new BackendError('OFFLINE');
+  throw new BackendError('UNKNOWN');
+}
+
+export async function currentUser(): Promise<User | null> {
+  const { data, error } = await (await backend()).auth.getSession();
+  check(error);
+  const user = data?.session?.user;
+  return user ? { id: user.id, email: user.email ?? '' } : null;
+}
+
+export async function signIn(email: string, password: string): Promise<User | null> {
+  const { error } = await (await backend()).auth.signIn.email({ email, password });
+  check(error);
+  return currentUser();
+}
+
+export async function signUp(email: string, password: string): Promise<User | null> {
+  const { error } = await (await backend()).auth.signUp.email({ email, password, name: email.split('@')[0]! });
+  check(error);
+  return (await currentUser()) ?? signIn(email, password);
+}
+
+export async function signOut(): Promise<void> {
+  const { error } = await (await backend()).auth.signOut();
+  check(error);
+}
+
+export async function listCases(): Promise<SavedCase[]> {
+  const { data, error } = await (await backend()).from('saved_cases').select('id, name, sealed_at').order('sealed_at', { ascending: false });
+  check(error);
+  return (data ?? []) as unknown as SavedCase[];
+}
+
+const FILES = 'id, name, sealed_at, details, cargo_csv, container_csv, cargo_sha256, container_sha256';
+
+export async function openCase(id: string): Promise<SavedCaseFiles> {
+  const { data, error } = await (await backend()).from('saved_cases').select(FILES).eq('id', id).single();
+  check(error);
+  return data as unknown as SavedCaseFiles;
+}
+
+/** The database answers with the fingerprints and the date it set. */
+export async function saveCase(name: string, details: OwnDetails, cargoCsv: string, containerCsv: string | null): Promise<SavedCaseFiles> {
+  const row = { name, details, cargo_csv: cargoCsv, container_csv: containerCsv };
+  const { data, error } = await (await backend()).from('saved_cases').insert(row).select(FILES).single();
+  check(error);
+  return data as unknown as SavedCaseFiles;
+}
+
+export async function deleteCase(id: string): Promise<void> {
+  const { error } = await (await backend()).from('saved_cases').delete().eq('id', id);
+  check(error);
+}

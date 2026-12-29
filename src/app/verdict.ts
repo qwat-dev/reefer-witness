@@ -4,7 +4,7 @@ import type { Analysis } from '../engine/index.ts';
 export type Verdict = 'holds' | 'contested' | 'weak' | 'late' | 'clean';
 
 export function verdictOf({ findings, cargoExcursions }: Analysis): Verdict {
-  if (cargoExcursions.length === 0) return findings.some((f) => f.code === 'DELIVERED_LATE') ? 'late' : 'clean';
+  if (cargoExcursions.length === 0) return findings.some((f) => f.code === 'DELIVERED_LATE' || f.code === 'TRANSIT_EXCEEDED') ? 'late' : 'clean';
   const against = findings.filter((f) => f.side === 'against');
   if (against.some((f) => f.weight === 'high')) return 'weak';
   if (against.length > 0) return 'contested';

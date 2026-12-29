@@ -33,7 +33,7 @@ function useAnimatedDomain(target: Domain): Domain {
   return shown;
 }
 
-function nearest(readings: Reading[], t: number): Reading | undefined {
+export function nearest(readings: Reading[], t: number): Reading | undefined {
   let lo = 0;
   let hi = readings.length - 1;
   while (lo < hi) {
@@ -53,6 +53,21 @@ export function linePath(readings: Reading[], x: (t: number) => number, y: (c: n
     d += `${joined ? 'L' : 'M'}${x(r.t).toFixed(1)} ${y(r.c).toFixed(1)}`;
   });
   return d;
+}
+
+/** Moves markers apart so that each one can be read and touched. */
+export function spread(wanted: number[], gap: number, min: number, max: number): number[] {
+  const order = wanted.map((_, i) => i).sort((a, b) => wanted[a]! - wanted[b]!);
+  const placed = wanted.map((w) => Math.min(Math.max(w, min), max));
+  order.forEach((i, n) => {
+    if (n > 0) placed[i] = Math.max(placed[i]!, placed[order[n - 1]!]! + gap);
+  });
+  let limit = max;
+  for (const i of [...order].reverse()) {
+    placed[i] = Math.min(placed[i]!, limit);
+    limit = placed[i]! - gap;
+  }
+  return placed;
 }
 
 function dayTicks([from, to]: Domain, width: number): { ticks: number[]; hourly: boolean } {
@@ -107,8 +122,14 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
   const height = width < 600 ? 340 : 430;
   const plot = { w: Math.max(0, width - M.left - M.right), h: height - M.top - M.bottom };
   const [yMin, yMax] = useMemo(() => {
-    const all = [...input.cargo, ...input.container].map((r) => r.c);
-    return [Math.min(-2, Math.floor(Math.min(...all))), Math.ceil(Math.max(...all) + 0.4)];
+    // A loop, because a long file has too many readings to spread into Math.max.
+    let min = -2;
+    let max = -Infinity;
+    for (const { c } of [...input.cargo, ...input.container]) {
+      min = Math.min(min, c);
+      max = Math.max(max, c);
+    }
+    return [Math.floor(min), Math.ceil(max + 0.4)];
   }, [input]);
   const x = (time: number) => M.left + ((time - shown[0]) / (shown[1] - shown[0])) * plot.w;
   const y = (c: number) => M.top + ((yMax - c) / (yMax - yMin)) * plot.h;
@@ -141,6 +162,11 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
     const from = cursor ?? (domain[0] + domain[1]) / 2;
     setCursor(Math.min(domain[1], Math.max(domain[0], Math.round((from + step) / (HOUR / 2)) * (HOUR / 2))));
   }
+
+  const middles = pins.map(({ finding, number }) => ({ number, middle: x((finding.start + finding.end) / 2) }));
+  const inView = middles.filter(({ middle }) => middle >= M.left - 1 && middle <= M.left + plot.w + 1);
+  const spots = spread(inView.map((p) => p.middle), 30, M.left + 13, M.left + plot.w - 13);
+  const pinAt = new Map(inView.map((p, i) => [p.number, spots[i]!]));
 
   const active = pins.find((p) => p.number === selected)?.finding;
   const summary = analysis.cargoExcursions.map((e) => `${f.moment(e.start)} – ${f.moment(e.end)}: ${f.temp(e.peakC)}`).join('. ');
@@ -272,14 +298,14 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
           </svg>
 
           {pins.map(({ finding, number, label }) => {
-            const middle = x((finding.start + finding.end) / 2);
-            if (middle < M.left - 1 || middle > M.left + plot.w + 1) return null;
+            const left = pinAt.get(number);
+            if (left === undefined) return null;
             return (
               <button
                 key={number}
                 type="button"
                 className={`pin ${finding.side}`}
-                style={{ left: Math.min(Math.max(middle, M.left + 13), M.left + plot.w - 13), top: 47 }}
+                style={{ left, top: 47 }}
                 aria-pressed={selected === number}
                 aria-label={`${number}. ${label}`}
                 title={label}

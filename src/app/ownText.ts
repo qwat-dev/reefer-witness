@@ -1,0 +1,392 @@
+import type { CsvError } from '../engine/index.ts';
+import type { BackendProblem } from './backend.ts';
+import type { DateField, FileField, OwnProblem } from './own.ts';
+import type { DocumentKind, PaperProblem, Reference } from './papers.ts';
+import type { Lang, Texts } from './text.ts';
+
+export interface OwnTexts {
+  tab: string;
+  title: string;
+  intro: string;
+  sample: string;
+  files: string;
+  file: Record<FileField, string>;
+  fileHelp: Record<FileField, string>;
+  noFile: string;
+  remove: string;
+  timeColumn: string;
+  tempColumn: string;
+  unit: string;
+  trip: string;
+  from: string;
+  to: string;
+  offset: string;
+  offsetHelp: string;
+  dates: Record<DateField, string>;
+  optional: string;
+  promise: string;
+  promiseHelp: string;
+  transit: string;
+  papers: string;
+  papersHelp: string;
+  reference: Record<Reference, string>;
+  document: Record<DocumentKind, { name: string; proves: string }>;
+  docNumber: string;
+  docDate: string;
+  docFile: string;
+  addFile: string;
+  hashFailed: string;
+  toCollect: string;
+  toCollectHelp: string;
+  have: string;
+  missing: string;
+  mismatch: string;
+  paperProblem: Record<PaperProblem, string>;
+  limits: string;
+  setpoint: string;
+  tolerance: string;
+  limitsHelp: string;
+  analyze: string;
+  edit: string;
+  tooBig: (name: string) => string;
+  notText: (name: string) => string;
+  chooseCargo: string;
+  problem: (p: OwnProblem) => string;
+  save: string;
+  saving: string;
+  caseName: string;
+  saveTitle: string;
+  saveHelp: string;
+  toSave: string;
+  sealedAt: (moment: string) => string;
+  sealHelp: string;
+  fingerprint: Record<FileField, string>;
+  account: string;
+  accountHelp: string;
+  email: string;
+  password: string;
+  passwordHelp: string;
+  signIn: string;
+  create: string;
+  haveAccount: string;
+  noAccount: string;
+  signOut: string;
+  signedInAs: (email: string) => string;
+  checking: string;
+  working: string;
+  savedCases: string;
+  noSaved: string;
+  open: (name: string) => string;
+  del: string;
+  confirmDelete: (name: string) => string;
+  keep: string;
+  retry: string;
+  backend: Record<BackendProblem, string>;
+}
+
+const enFile = { cargo: 'cargo recorder file', container: 'container file' };
+const enDates: Record<DateField, string> = {
+  loaded: 'Loading at the packhouse', handover: 'Handover to the carrier', sailed: 'Departure', delivered: 'Delivery', planned: 'Agreed delivery', plannedSailing: 'Booked departure',
+};
+const enCsv = (file: string, { problem, line, value }: CsvError) =>
+  `In the ${file}${line === null ? '' : `, line ${line}`}: ${
+    { EMPTY: 'there are no readings.', COLUMN_MISSING: `there is no column “${value}”.`, NOT_A_TEMPERATURE: `“${value}” is not a temperature.`,
+      NOT_A_TIME: `“${value}” is not a date the app can read safely. Use year-month-day, such as 2026-12-15 08:30.`,
+      REPEATED_TIME: `two different temperatures share the time “${value}”.` }[problem]}`;
+
+const en: OwnTexts = {
+  tab: 'Analyze your own container',
+  title: 'See how strong your claim is before the carrier does',
+  intro: 'Add the recorder’s file and the dates of the trip. The analysis runs in this browser, and nothing is uploaded unless you save the case.',
+  sample: 'Fill in with a sample',
+  files: 'Files',
+  file: { cargo: 'Cargo recorder (CSV)', container: 'Container log (CSV, optional)' },
+  fileHelp: { cargo: 'The recorder that travelled with the fruit.', container: 'The download from the container unit. Ask the carrier for it.' },
+  noFile: 'Choose a file',
+  remove: 'Remove file',
+  timeColumn: 'Time column',
+  tempColumn: 'Temperature column',
+  unit: 'Unit',
+  trip: 'Trip',
+  from: 'Port of origin',
+  to: 'Destination',
+  offset: 'Time zone',
+  offsetHelp: 'Applies to these dates, and to file times that carry no zone of their own.',
+  dates: enDates,
+  optional: 'optional',
+  promise: 'What the carrier promised',
+  promiseHelp: 'Copy these from the booking or the contract. Leave blank what was never agreed.',
+  transit: 'Longest transit (days)',
+  papers: 'Shipment references and documents',
+  papersHelp: 'Optional. Documents never leave this browser: the app only keeps the fingerprint of the file.',
+  reference: { contract: 'Service contract', booking: 'Booking number', billOfLading: 'Bill of lading number', container: 'Container number', seal: 'Seal number', vessel: 'Vessel', voyage: 'Voyage' },
+  document: {
+    bookingConfirmation: { name: 'Booking confirmation', proves: 'Proves the departure and arrival dates you were given.' },
+    dus: { name: 'DUS (Chilean export declaration)', proves: 'Shows customs had accepted your cargo for export. It does not prove when the ship left.' },
+    billOfLading: { name: 'Bill of lading with on-board date', proves: 'The document that certifies loading on the ship, according to Chilean Customs.' },
+    delayNotice: { name: 'Delay or rollover notice', proves: 'The carrier’s own words about the change and its cause.' },
+    arrivalNotice: { name: 'Arrival notice or delivery receipt', proves: 'Proves the date on which the notice periods start.' },
+    maintenance: { name: 'Container inspection, alarms and repairs', proves: 'Shows whether the unit was fit before the trip and what the crew did. Article 1028 gives the consignee access to electronic records about the cargo.' },
+    survey: { name: 'Joint inspection at delivery', proves: 'Records the damage with both sides present. With it, no separate damage notice is needed (article 1027).' },
+  },
+  docNumber: 'Number',
+  docDate: 'Date on the document',
+  docFile: 'File',
+  addFile: 'Add the file',
+  hashFailed: 'The file could not be read. Choose it again.',
+  toCollect: 'Documents for this claim',
+  toCollectHelp: 'Chosen from what the analysis found.',
+  have: 'You have it',
+  missing: 'Missing',
+  mismatch: 'Check this before the carrier does',
+  paperProblem: {
+    CONTAINER_NUMBER: 'The container number has a typing error: its check digit does not match.',
+    BILL_DATE: 'The date on the bill of lading is not the departure date you entered. Cargo can be loaded before the ship leaves, so confirm which date is which.',
+    BILL_NUMBER: 'The bill of lading number differs from the one in the references.',
+    BOOKING_NUMBER: 'The booking number differs from the one in the references.',
+    DUS_LATE: 'The DUS is dated after the booked departure. The carrier could argue that the cargo was not cleared in time.',
+  },
+  limits: 'Allowed temperature',
+  setpoint: 'Set point (°C)',
+  tolerance: 'Tolerance (± °C)',
+  limitsHelp: 'Use the limits in your contract.',
+  analyze: 'Analyze',
+  edit: 'Edit the data',
+  tooBig: (n) => `“${n}” is larger than 2 MB. Export it with fewer readings.`,
+  notText: (n) => `“${n}” is not a UTF-8 text file. Export it again as “CSV UTF-8”.`,
+  chooseCargo: 'Choose the cargo recorder file.',
+  problem: (p) => {
+    switch (p.code) {
+      case 'DATE_MISSING': return `Complete the date and time of “${enDates[p.field]}”.`;
+      case 'DATE_ORDER': return `“${enDates[p.field]}” must come after the previous stage.`;
+      case 'LIMITS': return 'Check the set point and the tolerance: both must be numbers, and the tolerance cannot be negative.';
+      case 'TRANSIT': return 'The longest transit must be a number of days above zero, or blank.';
+      case 'OUTSIDE_TRIP': return `No reading in the ${enFile[p.field]} falls within the trip. Check the dates and the time zone.`;
+      case 'CSV': return enCsv(enFile[p.field], p.error);
+    }
+  },
+  save: 'Save and seal',
+  saving: 'Saving',
+  caseName: 'Name of the case',
+  saveTitle: 'Seal this evidence',
+  saveHelp: 'Keeps your files in your account. The database records the date and a fingerprint of each file, and the app never lets anyone edit them afterwards.',
+  toSave: 'To save it, sign in or create an account.',
+  sealedAt: (m) => `Sealed on ${m} UTC`,
+  sealHelp: 'Share these SHA-256 fingerprints with the other side. If a file changes by a single character, its fingerprint will no longer match. They show the file has not changed since this date, not that its readings are true.',
+  fingerprint: { cargo: 'Cargo recorder', container: 'Container log' },
+  account: 'Your account',
+  accountHelp: 'You only need one to save cases.',
+  email: 'Email',
+  password: 'Password',
+  passwordHelp: 'At least 8 characters.',
+  signIn: 'Sign in',
+  create: 'Create account',
+  haveAccount: 'I already have an account',
+  noAccount: 'I don’t have an account',
+  signOut: 'Sign out',
+  signedInAs: (e) => `Signed in as ${e}`,
+  checking: 'Checking your session',
+  working: 'One moment',
+  savedCases: 'Saved cases',
+  noSaved: 'You have no saved cases yet.',
+  open: (n) => `Open ${n}`,
+  del: 'Delete',
+  confirmDelete: (n) => `Delete “${n}” and its files? This cannot be undone.`,
+  keep: 'Keep it',
+  retry: 'Try again',
+  backend: {
+    OFFLINE: 'The server cannot be reached. Check your connection and try again.',
+    CREDENTIALS: 'The email or the password is wrong.',
+    EMAIL_TAKEN: 'That email already has an account. Sign in instead.',
+    EMAIL_INVALID: 'That email address is not valid.',
+    PASSWORD_SHORT: 'The password must have between 8 and 128 characters.',
+    TOO_MANY: 'Too many attempts. Wait a minute and try again.',
+    FULL: 'You have reached 20 saved cases. Delete one to save another.',
+    SIGNED_OUT: 'Your session has ended. Sign in again.',
+    UNKNOWN: 'Something failed on the server. Your data is still on this page, so you can try again.',
+  },
+};
+
+const esFile = { cargo: 'el archivo del sensor de la carga', container: 'el archivo del contenedor' };
+const esDates: Record<DateField, string> = {
+  loaded: 'Carga en el packing', handover: 'Entrega a la naviera', sailed: 'Zarpe', delivered: 'Entrega en destino', planned: 'Entrega acordada', plannedSailing: 'Zarpe reservado',
+};
+const esCsv = (file: string, { problem, line, value }: CsvError) =>
+  `En ${file}${line === null ? '' : `, línea ${line}`}: ${
+    { EMPTY: 'no hay lecturas.', COLUMN_MISSING: `no existe la columna «${value}».`, NOT_A_TEMPERATURE: `«${value}» no es una temperatura.`,
+      NOT_A_TIME: `«${value}» no es una fecha que la app pueda leer sin riesgo. Usa año-mes-día, como 2026-12-15 08:30.`,
+      REPEATED_TIME: `dos temperaturas distintas comparten la hora «${value}».` }[problem]}`;
+
+const es: OwnTexts = {
+  tab: 'Analiza tu propio contenedor',
+  title: 'Mira qué tan sólido es tu reclamo antes que la naviera',
+  intro: 'Agrega el archivo del sensor y las fechas del viaje. El análisis se hace en este navegador y nada se sube, a menos que guardes el caso.',
+  sample: 'Llenar con un ejemplo',
+  files: 'Archivos',
+  file: { cargo: 'Sensor de la carga (CSV)', container: 'Registro del contenedor (CSV, opcional)' },
+  fileHelp: { cargo: 'El sensor que viajó con la fruta.', container: 'La descarga del equipo del contenedor. Pídesela a la naviera.' },
+  noFile: 'Elegir un archivo',
+  remove: 'Quitar archivo',
+  timeColumn: 'Columna de hora',
+  tempColumn: 'Columna de temperatura',
+  unit: 'Unidad',
+  trip: 'Viaje',
+  from: 'Puerto de origen',
+  to: 'Destino',
+  offset: 'Zona horaria',
+  offsetHelp: 'Se aplica a estas fechas y a las horas del archivo que no indiquen su zona.',
+  dates: esDates,
+  optional: 'opcional',
+  promise: 'Lo que prometió la naviera',
+  promiseHelp: 'Cópialo de la reserva o del contrato. Deja en blanco lo que nunca se acordó.',
+  transit: 'Tránsito máximo (días)',
+  papers: 'Claves y documentos del embarque',
+  papersHelp: 'Opcional. Los documentos no salen de este navegador: la app solo guarda la huella del archivo.',
+  reference: { contract: 'Contrato de servicio', booking: 'Número de reserva (booking)', billOfLading: 'Número de B/L', container: 'Número de contenedor', seal: 'Número de sello', vessel: 'Nave', voyage: 'Viaje' },
+  document: {
+    bookingConfirmation: { name: 'Confirmación de reserva (booking)', proves: 'Prueba las fechas de zarpe y llegada que te dieron.' },
+    dus: { name: 'DUS (Documento Único de Salida)', proves: 'Muestra que Aduanas había aceptado tu carga para exportar. No prueba cuándo zarpó el barco.' },
+    billOfLading: { name: 'Conocimiento de embarque (B/L) con fecha a bordo', proves: 'Es el documento que certifica el embarque, según la norma de Aduanas.' },
+    delayNotice: { name: 'Aviso de atraso o cambio de nave', proves: 'Lo que la propia naviera dijo sobre el cambio y su causa.' },
+    arrivalNotice: { name: 'Aviso de llegada o recibo de entrega', proves: 'Prueba la fecha desde la que corren los plazos de aviso.' },
+    maintenance: { name: 'Inspección, alarmas y reparaciones del contenedor', proves: 'Muestra si el equipo estaba apto antes del viaje y qué hizo la tripulación. El artículo 1028 da al consignatario acceso a los registros electrónicos sobre la carga.' },
+    survey: { name: 'Inspección conjunta en la entrega', proves: 'Deja constancia del daño con ambas partes presentes. Con ella no hace falta otro aviso de daño (artículo 1027).' },
+  },
+  docNumber: 'Número',
+  docDate: 'Fecha del documento',
+  docFile: 'Archivo',
+  addFile: 'Agregar el archivo',
+  hashFailed: 'No se pudo leer el archivo. Elígelo de nuevo.',
+  toCollect: 'Documentos para este reclamo',
+  toCollectHelp: 'Elegidos según lo que encontró el análisis.',
+  have: 'Lo tienes',
+  missing: 'Falta',
+  mismatch: 'Revisa esto antes que la naviera',
+  paperProblem: {
+    CONTAINER_NUMBER: 'El número de contenedor tiene un error de escritura: su dígito verificador no coincide.',
+    BILL_DATE: 'La fecha del B/L no es la del zarpe que ingresaste. La carga puede subir a bordo antes de zarpar, así que confirma qué fecha es cada una.',
+    BILL_NUMBER: 'El número del B/L es distinto del que pusiste en las claves.',
+    BOOKING_NUMBER: 'El número de la reserva es distinto del que pusiste en las claves.',
+    DUS_LATE: 'El DUS tiene fecha posterior al zarpe reservado. La naviera podría alegar que la carga no estaba autorizada a tiempo.',
+  },
+  limits: 'Temperatura permitida',
+  setpoint: 'Consigna (°C)',
+  tolerance: 'Tolerancia (± °C)',
+  limitsHelp: 'Usa los límites de tu contrato.',
+  analyze: 'Analizar',
+  edit: 'Editar los datos',
+  tooBig: (n) => `«${n}» pesa más de 2 MB. Expórtalo con menos lecturas.`,
+  notText: (n) => `«${n}» no es un archivo de texto UTF-8. Expórtalo de nuevo como «CSV UTF-8».`,
+  chooseCargo: 'Elige el archivo del sensor de la carga.',
+  problem: (p) => {
+    switch (p.code) {
+      case 'DATE_MISSING': return `Completa la fecha y la hora de «${esDates[p.field]}».`;
+      case 'DATE_ORDER': return `«${esDates[p.field]}» debe ser posterior a la etapa anterior.`;
+      case 'LIMITS': return 'Revisa la consigna y la tolerancia: ambas deben ser números y la tolerancia no puede ser negativa.';
+      case 'TRANSIT': return 'El tránsito máximo debe ser un número de días mayor que cero, o quedar en blanco.';
+      case 'OUTSIDE_TRIP': return `Ninguna lectura de ${esFile[p.field]} cae dentro del viaje. Revisa las fechas y la zona horaria.`;
+      case 'CSV': return esCsv(esFile[p.field], p.error);
+    }
+  },
+  save: 'Guardar y sellar',
+  saving: 'Guardando',
+  caseName: 'Nombre del caso',
+  saveTitle: 'Sella esta evidencia',
+  saveHelp: 'Guarda tus archivos en tu cuenta. La base de datos registra la fecha y una huella de cada archivo, y la app no permite que nadie los edite después.',
+  toSave: 'Para guardarlo, inicia sesión o crea una cuenta.',
+  sealedAt: (m) => `Sellado el ${m} UTC`,
+  sealHelp: 'Comparte estas huellas SHA-256 con la otra parte. Si un archivo cambia en un solo carácter, su huella ya no coincidirá. Muestran que el archivo no cambió desde esta fecha, no que sus lecturas sean verdaderas.',
+  fingerprint: { cargo: 'Sensor de la carga', container: 'Registro del contenedor' },
+  account: 'Tu cuenta',
+  accountHelp: 'Solo la necesitas para guardar casos.',
+  email: 'Correo',
+  password: 'Contraseña',
+  passwordHelp: 'Al menos 8 caracteres.',
+  signIn: 'Iniciar sesión',
+  create: 'Crear cuenta',
+  haveAccount: 'Ya tengo una cuenta',
+  noAccount: 'No tengo cuenta',
+  signOut: 'Cerrar sesión',
+  signedInAs: (e) => `Sesión iniciada como ${e}`,
+  checking: 'Comprobando tu sesión',
+  working: 'Un momento',
+  savedCases: 'Casos guardados',
+  noSaved: 'Todavía no tienes casos guardados.',
+  open: (n) => `Abrir ${n}`,
+  del: 'Eliminar',
+  confirmDelete: (n) => `¿Eliminar «${n}» y sus archivos? No se puede deshacer.`,
+  keep: 'Conservarlo',
+  retry: 'Reintentar',
+  backend: {
+    OFFLINE: 'No se puede conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+    CREDENTIALS: 'El correo o la contraseña no son correctos.',
+    EMAIL_TAKEN: 'Ese correo ya tiene una cuenta. Inicia sesión.',
+    EMAIL_INVALID: 'Ese correo no es válido.',
+    PASSWORD_SHORT: 'La contraseña debe tener entre 8 y 128 caracteres.',
+    TOO_MANY: 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
+    FULL: 'Llegaste a 20 casos guardados. Elimina uno para guardar otro.',
+    SIGNED_OUT: 'Tu sesión terminó. Inicia sesión de nuevo.',
+    UNKNOWN: 'Algo falló en el servidor. Tus datos siguen en esta página, así que puedes reintentar.',
+  },
+};
+
+export const ownTexts: Record<Lang, OwnTexts> = { en, es };
+
+/** The sample wording speaks of cherries that warmed up between San Antonio and Shanghai. A person's own case may be frozen fruit elsewhere. */
+export function neutralTexts(t: Texts, lang: Lang, from: string, to: string): Texts {
+  const spanish = lang === 'es';
+  const { exporter, carrier } = t.headline;
+  return {
+    ...t,
+    legs: {
+      ...t.legs,
+      port: from ? (spanish ? `Puerto ${from}` : `Port of ${from}`) : spanish ? 'Puerto de origen' : 'Port of origin',
+      destination: to || (spanish ? 'Destino' : 'Destination'),
+    },
+    legWhere: { ...t.legWhere, destination: spanish ? 'en destino' : 'at destination' },
+    lateFacts: (d) => (spanish ? `Se entregó ${d} después de lo acordado.` : `Delivered ${d} later than agreed.`),
+    route: from && to ? (spanish ? `De ${from} a ${to}.` : `${from} to ${to}.`) : '',
+    headline: {
+      exporter: {
+        ...exporter,
+        holds: (w) => (spanish ? `La carga salió de rango ${w} y el registro del contenedor lo confirma` : `The cargo left its range ${w}, and the container’s own log confirms it`),
+        contested: (w) => (spanish ? `La carga salió de rango ${w}, pero la evidencia es discutible` : `The cargo left its range ${w}, but the evidence can be disputed`),
+        late: (_, d) => (spanish ? `La carga llegó ${d} tarde, aunque nunca perdió el frío` : `The cargo arrived ${d} late, though it never lost its cold`),
+      },
+      carrier: {
+        ...carrier,
+        holds: (w) => (spanish ? `Nuestro propio registro muestra que el contenedor salió de rango ${w}` : `Our own log shows the container left its range ${w}`),
+        weak: () => (spanish ? 'La carga ya venía fuera de rango antes de que la recibiéramos' : 'The cargo was already out of range before we received it'),
+      },
+    },
+    findings: {
+      ...t.findings,
+      EXCURSION_BEFORE_HANDOVER: (v) => {
+        const text = t.findings.EXCURSION_BEFORE_HANDOVER(v);
+        return { ...text, carrier: { ...text.carrier, title: spanish ? '«Nos entregaron la carga fuera de rango»' : '“You gave us cargo already out of range”' } };
+      },
+      CONTAINER_CONTRADICTS_CARGO: (v) => ({
+        ...t.findings.CONTAINER_CONTRADICTS_CARGO(v),
+        carrier: spanish
+          ? { title: '«Nuestro contenedor funcionó siempre»', body: `Tu sensor llegó a ${v.peak}, pero el aire de retorno no muestra un cambio sostenido en esas ${v.hours}.` }
+          : { title: '“Our container worked the whole time”', body: `Your recorder reached ${v.peak}, but the return air shows no lasting change during those ${v.hours}.` },
+      }),
+      CONTAINER_DATA_MISSING: (v) => ({
+        ...t.findings.CONTAINER_DATA_MISSING(v),
+        carrier: spanish
+          ? { title: '«Solo tienen su propio sensor»', body: 'El registro del contenedor no cubre este período, así que nada más lo confirma.' }
+          : { title: '“You only have your own recorder”', body: 'The container’s log does not cover this period, so nothing else confirms it.' },
+      }),
+      CONTAINER_CONFIRMS_CARGO: (v) => {
+        const text = t.findings.CONTAINER_CONFIRMS_CARGO(v);
+        return { ...text, carrier: { ...text.carrier, title: spanish ? 'El registro del contenedor muestra lo mismo' : 'The container’s log shows the same thing' } };
+      },
+    },
+    deadlineNote: (d) => spanish
+      ? `Se cuenta desde la entrega del ${d}. Considera los feriados de fecha fija y Semana Santa; si coincide otro feriado, el plazo real es posterior. Código de Comercio, artículo 1027. Confirma qué ley rige tu contrato.`
+      : `Counted from delivery on ${d}. It considers fixed-date Chilean holidays and Easter; if another holiday applies, the real date is later. Commercial Code, article 1027. Confirm which law governs your contract.`,
+    footer: spanish
+      ? 'Reefer Witness muestra cuándo la temperatura salió de rango. No prueba qué causó el daño ni es asesoría legal.'
+      : 'Reefer Witness shows when temperatures left the range. It does not prove what caused the damage, and it is not legal advice.',
+  };
+}

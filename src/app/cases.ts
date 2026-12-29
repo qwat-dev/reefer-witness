@@ -44,6 +44,9 @@ function build(meta: Meta, cargoCsv: string, containerCsv: string): DemoCase {
   };
 }
 
+/** Lets anyone try the form without files of their own. */
+export const sampleFiles = { cargo: cargo1, container: container1, meta: meta1 };
+
 export const demoCases: DemoCase[] = [
   build(meta1, cargo1, container1),
   build(meta2, cargo2, container2),

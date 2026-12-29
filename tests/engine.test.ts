@@ -90,7 +90,7 @@ test('errors name the line of the file', () => {
 
 test('Chilean notice deadlines', () => {
   // Saturday delivery: Sunday is skipped.
-  assert.deepEqual(chileNoticeDeadlines('2026-11-21'), { rule: 'CL-CCOM-1027', visible: '2026-11-23', hidden: '2026-12-06' });
+  assert.deepEqual(chileNoticeDeadlines('2026-11-21'), { rule: 'CL-CCOM-1027', visible: '2026-11-23', hidden: '2026-12-06', delay: '2027-01-20' });
   assert.equal(chileNoticeDeadlines('2026-12-31', ['2027-01-01']).visible, '2027-01-02');
   assert.throws(() => chileNoticeDeadlines('2026-13-01'), /not a real date/);
 });

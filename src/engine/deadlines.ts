@@ -1,5 +1,5 @@
 /**
- * Written notice of damage under article 1027 of the Chilean Commercial Code.
+ * Written notice under the Chilean Commercial Code: article 1027 for damage, 1029 for delay.
  * Other countries, conventions or contracts may set other limits. Not legal advice.
  */
 export interface NoticeDeadlines {
@@ -8,6 +8,8 @@ export interface NoticeDeadlines {
   visible: string;
   /** Non-visible damage: 15 consecutive days from delivery. */
   hidden: string;
+  /** Losses caused by delay: 60 consecutive days from delivery, or the right lapses (article 1029). */
+  delay: string;
 }
 
 function addDays(date: string, days: number): string {
@@ -23,5 +25,5 @@ function addDays(date: string, days: number): string {
 export function chileNoticeDeadlines(deliveryDate: string, holidays: string[] = []): NoticeDeadlines {
   let visible = addDays(deliveryDate, 1);
   while (new Date(`${visible}T00:00:00Z`).getUTCDay() === 0 || holidays.includes(visible)) visible = addDays(visible, 1);
-  return { rule: 'CL-CCOM-1027', visible, hidden: addDays(deliveryDate, 15) };
+  return { rule: 'CL-CCOM-1027', visible, hidden: addDays(deliveryDate, 15), delay: addDays(deliveryDate, 60) };
 }

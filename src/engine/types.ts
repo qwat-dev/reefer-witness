@@ -35,6 +35,15 @@ export interface CaseInput {
   thresholds: Thresholds;
   /** Agreed delivery time. Without it, delays are not assessed. */
   plannedDelivery?: number;
+  /** What was agreed about the voyage. Without it, the departure and the transit are not assessed. */
+  voyage?: Voyage;
+}
+
+export interface Voyage {
+  departure: number;
+  plannedDeparture?: number;
+  /** Longest transit in the contract, from departure to delivery. */
+  maxTransitMin?: number;
 }
 
 export interface LegShare {
@@ -70,7 +79,11 @@ export type FindingCode =
   | 'CARGO_DATA_GAP'
   | 'CARGO_COVERAGE_INCOMPLETE'
   | 'CONTAINER_CONFIRMS_CARGO'
-  | 'DELIVERED_LATE';
+  | 'DELIVERED_LATE'
+  | 'DEPARTED_LATE'
+  | 'HANDED_OVER_LATE'
+  | 'TRANSIT_EXCEEDED'
+  | 'EXCURSION_IN_EXTRA_TIME';
 
 export interface Finding {
   code: FindingCode;

@@ -1,0 +1,347 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import { csvHeaders } from '../engine/index.ts';
+import { Account } from './Account.tsx';
+import { BackendError, currentUser, hasBackend, openCase, saveCase } from './backend.ts';
+import type { BackendProblem, SavedCaseFiles, User } from './backend.ts';
+import { sampleFiles } from './cases.ts';
+import type { DemoCase } from './cases.ts';
+import { buildOwnCase, decodeFile, guessColumns, MAX_FILE_BYTES, OwnCaseError } from './own.ts';
+import type { Columns, DateField, FileField, OwnDetails } from './own.ts';
+import { neutralTexts, ownTexts } from './ownText.ts';
+import type { OwnTexts } from './ownText.ts';
+import { noPapers, paperProblems } from './papers.ts';
+import type { Papers } from './papers.ts';
+import { PapersForm, PapersReport } from './PapersView.tsx';
+import { ShipmentView } from './ShipmentView.tsx';
+import { formatters, texts } from './text.ts';
+import type { Lang, Side } from './text.ts';
+
+interface PickedFile {
+  name: string;
+  text: string;
+  columns: Columns;
+}
+interface Draft {
+  from: string;
+  to: string;
+  offset: string;
+  dates: Record<DateField, string>;
+  transit: string;
+  papers: Papers;
+  setpoint: string;
+  tolerance: string;
+  files: Record<FileField, PickedFile | null>;
+}
+interface Result {
+  shipment: DemoCase;
+  details: OwnDetails;
+  cargoCsv: string;
+  containerCsv: string | null;
+}
+
+const DATES: DateField[] = ['loaded', 'handover', 'sailed', 'delivered'];
+const PROMISES: DateField[] = ['plannedSailing', 'planned'];
+const OFFSETS = ['-12:00', '-11:00', '-10:00', '-09:00', '-08:00', '-07:00', '-06:00', '-05:00', '-04:00', '-03:00', '-02:00', '-01:00', 'Z',
+  '+01:00', '+02:00', '+03:00', '+04:00', '+05:00', '+05:30', '+06:00', '+07:00', '+08:00', '+09:00', '+10:00', '+11:00', '+12:00', '+13:00'];
+
+const emptyDraft: Draft = {
+  from: '', to: '', offset: '-03:00',
+  dates: { loaded: '', handover: '', sailed: '', delivered: '', planned: '', plannedSailing: '' },
+  transit: '', papers: noPapers(),
+  setpoint: '', tolerance: '',
+  files: { cargo: null, container: null },
+};
+
+const picked = (name: string, text: string): PickedFile => ({ name, text, columns: guessColumns(text) });
+
+function sampleDraft(): Draft {
+  const { meta, cargo, container } = sampleFiles;
+  const [packhouse, port, sea] = meta.legs;
+  const local = (iso: string) => iso.slice(0, 16);
+  return {
+    from: meta.from, to: meta.to, offset: 'Z',
+    // The promised dates and the documents are invented, like the rest of the sample.
+    dates: { loaded: local(packhouse!.start), handover: local(port!.start), sailed: local(sea!.start), delivered: local(sea!.end), plannedSailing: '2026-11-21T12:00', planned: '2026-12-11T20:00' },
+    transit: '20',
+    papers: {
+      references: { contract: 'DEMO-2026', booking: 'DEMO-BK-01', billOfLading: 'DEMO-BL-01', container: 'CSQU3054383', seal: 'DEMO-SEAL', vessel: 'Demo Vessel', voyage: '001W' },
+      documents: {
+        bookingConfirmation: { number: 'DEMO-BK-01', date: '2026-11-10', sha256: '', fileName: '' },
+        dus: { number: 'DEMO-DUS-01', date: '2026-11-20', sha256: '', fileName: '' },
+        billOfLading: { number: 'DEMO-BL-01', date: '2026-11-22', sha256: '', fileName: '' },
+      },
+    },
+    setpoint: String(meta.thresholds.setpointC), tolerance: String(meta.thresholds.toleranceC),
+    files: { cargo: picked('cargo.csv', cargo), container: picked('container.csv', container) },
+  };
+}
+
+const toNumber = (text: string) => (text.trim() === '' ? NaN : Number(text.trim().replace(',', '.').replace('−', '-')));
+
+const detailsOf = ({ from, to, offset, dates, transit, papers, setpoint, tolerance, files }: Draft, cargo: PickedFile): OwnDetails => ({
+  from: from.trim(), to: to.trim(), offset, ...dates,
+  maxTransitDays: transit.trim() === '' ? null : toNumber(transit), papers,
+  setpointC: toNumber(setpoint), toleranceC: toNumber(tolerance),
+  cargo: cargo.columns, container: files.container?.columns ?? null,
+});
+
+function draftOf({ details: d, cargo_csv, container_csv }: SavedCaseFiles): Draft {
+  return {
+    from: d.from, to: d.to, offset: d.offset,
+    dates: { loaded: d.loaded, handover: d.handover, sailed: d.sailed, delivered: d.delivered, planned: d.planned, plannedSailing: d.plannedSailing },
+    transit: d.maxTransitDays === null ? '' : String(d.maxTransitDays), papers: d.papers,
+    setpoint: String(d.setpointC), tolerance: String(d.toleranceC),
+    files: {
+      cargo: { name: 'cargo.csv', text: cargo_csv, columns: d.cargo },
+      container: container_csv !== null && d.container ? { name: 'container.csv', text: container_csv, columns: d.container } : null,
+    },
+  };
+}
+
+export function Field({ label, note, children }: { label: string; note?: string; children: (id: string) => ReactNode }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}{note && <small> ({note})</small>}</label>
+      {children(id)}
+    </div>
+  );
+}
+
+function FileInput({ field, file, onFile, onError, o }: {
+  field: FileField; file: PickedFile | null; onFile: (file: PickedFile | null) => void; onError: (message: string) => void; o: OwnTexts;
+}) {
+  const id = useId();
+  async function choose(e: ChangeEvent<HTMLInputElement>) {
+    const chosen = e.target.files?.[0];
+    e.target.value = '';
+    if (!chosen) return;
+    if (chosen.size > MAX_FILE_BYTES) return onError(o.tooBig(chosen.name));
+    const text = await chosen.arrayBuffer().then(decodeFile, () => null);
+    if (text === null) return onError(o.notText(chosen.name));
+    onError('');
+    onFile(picked(chosen.name, text));
+  }
+  const headers = file ? csvHeaders(file.text) : [];
+  const setColumns = (change: Partial<Columns>) => file && onFile({ ...file, columns: { ...file.columns, ...change } });
+  return (
+    <div className="file">
+      <p className="file-title">{o.file[field]}</p>
+      <p className="help">{o.fileHelp[field]}</p>
+      <div className="file-pick">
+        <input id={id} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onChange={choose} />
+        <label htmlFor={id} className="outline">{file ? file.name : o.noFile}<span className="sr"> {o.file[field]}</span></label>
+        {file && <button type="button" className="link" onClick={() => onFile(null)}>{o.remove}</button>}
+      </div>
+      {file && (
+        <div className="fields three">
+          <Field label={o.timeColumn}>
+            {(fid) => <select id={fid} value={file.columns.timeColumn} onChange={(e) => setColumns({ timeColumn: e.target.value })}>{headers.map((h, i) => <option key={i}>{h}</option>)}</select>}
+          </Field>
+          <Field label={o.tempColumn}>
+            {(fid) => <select id={fid} value={file.columns.tempColumn} onChange={(e) => setColumns({ tempColumn: e.target.value })}>{headers.map((h, i) => <option key={i}>{h}</option>)}</select>}
+          </Field>
+          <Field label={o.unit}>
+            {(fid) => (
+              <select id={fid} value={file.columns.unit} onChange={(e) => setColumns({ unit: e.target.value as 'C' | 'F' })}>
+                <option value="C">°C</option>
+                <option value="F">°F</option>
+              </select>
+            )}
+          </Field>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side; onSide: (side: Side) => void; active: boolean }) {
+  const o = ownTexts[lang];
+  const f = formatters(lang);
+  const [draft, setDraft] = useState(emptyDraft);
+  const [result, setResult] = useState<Result | null>(null);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState<SavedCaseFiles | null>(null);
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<BackendProblem | null>(null);
+  /** Undefined until the session has been checked. */
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const top = useRef<HTMLDivElement>(null);
+  const t = neutralTexts(texts[lang], lang, result?.details.from ?? '', result?.details.to ?? '');
+
+  useEffect(() => {
+    if (!active || !hasBackend || user !== undefined) return;
+    let current = true;
+    currentUser().then((u) => current && setUser(u), () => current && setUser(null));
+    return () => {
+      current = false;
+    };
+  }, [active, user]);
+
+  const change = (part: Partial<Draft>) => setDraft((d) => ({ ...d, ...part }));
+  const setFile = (field: FileField, file: PickedFile | null) => setDraft((d) => ({ ...d, files: { ...d.files, [field]: file } }));
+
+  function show(next: Draft): boolean {
+    const cargo = next.files.cargo;
+    if (!cargo) {
+      setError(o.chooseCargo);
+      return false;
+    }
+    try {
+      const details = detailsOf(next, cargo);
+      const containerCsv = next.files.container?.text ?? null;
+      setResult({ shipment: buildOwnCase(details, cargo.text, containerCsv), details, cargoCsv: cargo.text, containerCsv });
+      setError('');
+      setProblem(null);
+      top.current?.scrollIntoView({ block: 'start' });
+      return true;
+    } catch (e) {
+      if (!(e instanceof OwnCaseError)) throw e;
+      setError(o.problem(e.problem));
+      return false;
+    }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!show(draft)) return;
+    setSaved(null);
+    setName([draft.from, draft.to].map((s) => s.trim()).filter(Boolean).join(' – ').slice(0, 80));
+  }
+
+  const fail = (e: unknown) => {
+    const code = e instanceof BackendError ? e.problem : 'UNKNOWN';
+    if (code === 'SIGNED_OUT') setUser(null);
+    setProblem(code);
+  };
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!result || saving) return;
+    setSaving(true);
+    setProblem(null);
+    try {
+      setSaved(await saveCase(name.trim(), result.details, result.cargoCsv, result.containerCsv));
+    } catch (error) {
+      fail(error);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function open(id: string) {
+    const row = await openCase(id);
+    const next = draftOf(row);
+    setDraft(next);
+    if (show(next)) setSaved(row);
+  }
+
+  const account = hasBackend && (
+    <Account o={o} f={f} user={user} onUser={setUser} onOpen={open} onDeleted={(id) => setSaved((s) => (s?.id === id ? null : s))} listVersion={saved?.id ?? ''} />
+  );
+
+  if (result) {
+    return (
+      <div ref={top}>
+        <button type="button" className="outline back" onClick={() => setResult(null)}>{o.edit}</button>
+        <ShipmentView key={`${result.shipment.delivery}${saved?.id ?? ''}`} shipment={result.shipment} sample={false} side={side} onSide={onSide} t={t} f={f}>
+          <PapersReport papers={result.details.papers} codes={result.shipment.analysis.findings.map((x) => x.code)} problems={paperProblems(result.details.papers, result.details)} o={o} f={f} />
+          {hasBackend && (
+            <section className="seal">
+              <div>
+                <h2>{saved ? saved.name : o.saveTitle}</h2>
+                <p className="help">{saved ? o.sealHelp : o.saveHelp}</p>
+              </div>
+              {saved ? (
+                <div>
+                  <p className="verdict-line" role="status">{o.sealedAt(f.moment(Date.parse(saved.sealed_at)))}</p>
+                  {(['cargo', 'container'] as const).map((field) => {
+                    const print = field === 'cargo' ? saved.cargo_sha256 : saved.container_sha256;
+                    return print && <div key={field}><p className="help">{o.fingerprint[field]}</p><code>{print}</code></div>;
+                  })}
+                </div>
+              ) : user ? (
+                <form className="save" onSubmit={save}>
+                  <Field label={o.caseName}>{(id) => <input id={id} required maxLength={80} pattern=".*\S.*" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+                  <button className="solid" disabled={saving}>{saving ? o.saving : o.save}</button>
+                  {problem && <p className="form-error" role="alert">{o.backend[problem]}</p>}
+                </form>
+              ) : (
+                <div>
+                  <p className="help">{o.toSave}</p>
+                  {account}
+                </div>
+              )}
+            </section>
+          )}
+        </ShipmentView>
+        <footer>{t.footer}</footer>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={top}>
+      <div className="own-head">
+        <h1>{o.title}</h1>
+        <p>{o.intro}</p>
+        <button type="button" className="outline" onClick={() => { setDraft(sampleDraft()); setError(''); }}>{o.sample}</button>
+      </div>
+      <div className="columns own">
+        <form className="own-form" onSubmit={submit} noValidate>
+          <fieldset>
+            <legend>{o.files}</legend>
+            {(['cargo', 'container'] as const).map((field) => (
+              <FileInput key={field} field={field} file={draft.files[field]} onFile={(file) => setFile(field, file)} onError={setError} o={o} />
+            ))}
+          </fieldset>
+          <fieldset>
+            <legend>{o.trip}</legend>
+            <div className="fields">
+              <Field label={o.from} note={o.optional}>{(id) => <input id={id} maxLength={60} value={draft.from} onChange={(e) => change({ from: e.target.value })} />}</Field>
+              <Field label={o.to} note={o.optional}>{(id) => <input id={id} maxLength={60} value={draft.to} onChange={(e) => change({ to: e.target.value })} />}</Field>
+              {DATES.map((field) => (
+                <Field key={field} label={o.dates[field]}>
+                  {(id) => <input id={id} type="datetime-local" value={draft.dates[field]} onChange={(e) => change({ dates: { ...draft.dates, [field]: e.target.value } })} />}
+                </Field>
+              ))}
+              <Field label={o.offset}>
+                {(id) => <select id={id} value={draft.offset} onChange={(e) => change({ offset: e.target.value })}>{OFFSETS.map((z) => <option key={z} value={z}>{z === 'Z' ? 'UTC' : `UTC${z.replace('-', '−')}`}</option>)}</select>}
+              </Field>
+            </div>
+            <p className="help">{o.offsetHelp}</p>
+          </fieldset>
+          <fieldset>
+            <legend>{o.promise}</legend>
+            <p className="help">{o.promiseHelp}</p>
+            <div className="fields">
+              {PROMISES.map((field) => (
+                <Field key={field} label={o.dates[field]} note={o.optional}>
+                  {(id) => <input id={id} type="datetime-local" value={draft.dates[field]} onChange={(e) => change({ dates: { ...draft.dates, [field]: e.target.value } })} />}
+                </Field>
+              ))}
+              <Field label={o.transit} note={o.optional}>{(id) => <input id={id} inputMode="decimal" value={draft.transit} onChange={(e) => change({ transit: e.target.value })} />}</Field>
+            </div>
+          </fieldset>
+          <PapersForm papers={draft.papers} onChange={(papers) => change({ papers })} o={o} />
+          <fieldset>
+            <legend>{o.limits}</legend>
+            <div className="fields">
+              <Field label={o.setpoint}>{(id) => <input id={id} inputMode="text" value={draft.setpoint} onChange={(e) => change({ setpoint: e.target.value })} />}</Field>
+              <Field label={o.tolerance}>{(id) => <input id={id} inputMode="decimal" value={draft.tolerance} onChange={(e) => change({ tolerance: e.target.value })} />}</Field>
+            </div>
+            <p className="help">{o.limitsHelp}</p>
+          </fieldset>
+          <div>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <button className="solid">{o.analyze}</button>
+          </div>
+        </form>
+        <aside>{account}</aside>
+      </div>
+      <footer>{t.footer}</footer>
+    </div>
+  );
+}

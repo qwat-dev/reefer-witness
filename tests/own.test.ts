@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { buildOwnCase, certainHolidays, decodeFile, guessColumns, OwnCaseError } from '../src/app/own.ts';
+import { neededDocuments, noPapers, paperProblems, validContainerNumber } from '../src/app/papers.ts';
+import type { OwnDetails } from '../src/app/own.ts';
+
+const read = (name: string) => readFileSync(new URL(`../cases/01-failure-at-sea/${name}.csv`, import.meta.url), 'utf8');
+const cargo = read('cargo');
+const container = read('container');
+const details: OwnDetails = {
+  from: 'San Antonio', to: 'Shanghai', offset: 'Z',
+  loaded: '2026-11-20T08:00', handover: '2026-11-21T08:00', sailed: '2026-11-22T20:00', delivered: '2026-12-15T20:00', planned: '', plannedSailing: '', maxTransitDays: null, papers: noPapers(),
+  setpointC: -0.5, toleranceC: 1,
+  cargo: guessColumns(cargo), container: guessColumns(container),
+};
+const problem = (change: Partial<OwnDetails>, cargoCsv = cargo) => {
+  try {
+    buildOwnCase({ ...details, ...change }, cargoCsv, container);
+  } catch (error) {
+    assert.ok(error instanceof OwnCaseError, String(error));
+    return error.problem;
+  }
+  return null;
+};
+
+test('own files give the same answer as the sample case they come from', () => {
+  const { analysis } = buildOwnCase(details, cargo, container);
+  assert.equal(analysis.mainLegId, 'sea');
+  assert.deepEqual(analysis.findings.map((f) => f.code), ['CONTAINER_CONFIRMS_CARGO']);
+});
+
+test('without the container log, the analysis says it is missing', () => {
+  const { analysis } = buildOwnCase({ ...details, container: null }, cargo, null);
+  assert.deepEqual(analysis.findings.map((f) => f.code), ['CONTAINER_DATA_MISSING']);
+});
+
+test('columns and units are guessed from the header', () => {
+  assert.deepEqual(guessColumns('No;Fecha y hora;Temperatura (°F)\n'), { timeColumn: 'Fecha y hora', tempColumn: 'Temperatura (°F)', unit: 'F' });
+  assert.deepEqual(guessColumns('timestamp,supply_air_temp,return_air_c\n'), { timeColumn: 'timestamp', tempColumn: 'return_air_c', unit: 'C' });
+  assert.equal(guessColumns('time,temp_f\n').unit, 'F');
+});
+
+test('each problem names what to correct', () => {
+  assert.deepEqual(problem({ handover: '' }), { code: 'DATE_MISSING', field: 'handover' });
+  assert.deepEqual(problem({ sailed: '2026-11-21T07:00' }), { code: 'DATE_ORDER', field: 'sailed' });
+  assert.deepEqual(problem({ setpointC: NaN }), { code: 'LIMITS' });
+  assert.deepEqual(problem({ loaded: '2025-11-20T08:00', handover: '2025-11-21T08:00', sailed: '2025-11-22T20:00', delivered: '2025-12-15T20:00' }), { code: 'OUTSIDE_TRIP', field: 'cargo' });
+  const csv = problem({}, 'timestamp,temperature_c\n03/04/2026 10:00,1\n');
+  assert.ok(csv?.code === 'CSV' && csv.error.problem === 'NOT_A_TIME' && csv.error.line === 2);
+});
+
+test('the notice period starts on the local day of delivery', () => {
+  // 22:00 in Chile is already the next day in UTC.
+  const own = buildOwnCase({ ...details, offset: '-03:00', delivered: '2026-12-15T22:00' }, cargo, container);
+  assert.equal(own.deadlines.visible, '2026-12-16');
+});
+
+test('Good Friday and Holy Saturday are holidays', () => {
+  assert.ok(['2026-04-03', '2026-04-04'].every((d) => certainHolidays(2026).includes(d)));
+  assert.ok(certainHolidays(2027).includes('2027-03-26'));
+});
+
+test('decoding keeps every byte and refuses other encodings', () => {
+  const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0x61]);
+  assert.deepEqual(new TextEncoder().encode(decodeFile(bytes.buffer)!), bytes);
+  assert.equal(decodeFile(new Uint8Array([0x61, 0xb0]).buffer), null);
+});
+
+const codes = (change: Partial<OwnDetails>) => buildOwnCase({ ...details, ...change }, cargo, container).analysis.findings.map((f) => f.code);
+
+test('a ship that leaves late supports the claim, unless the cargo was late too', () => {
+  assert.ok(codes({ plannedSailing: '2026-11-21T12:00' }).includes('DEPARTED_LATE'));
+  assert.ok(codes({ plannedSailing: '2026-11-20T20:00' }).includes('HANDED_OVER_LATE'));
+  assert.ok(!codes({ plannedSailing: '2026-11-22T10:00' }).some((c) => c === 'DEPARTED_LATE'), 'less than a day is ordinary');
+});
+
+test('a cooling failure in the extra time is tied to the delay', () => {
+  // The sample fails at sea around day 9 to 10 of a 23-day voyage.
+  assert.deepEqual(codes({ maxTransitDays: 20 }).filter((c) => /TRANSIT|EXTRA/.test(c)), ['TRANSIT_EXCEEDED']);
+  assert.deepEqual(codes({ maxTransitDays: 5 }).filter((c) => /TRANSIT|EXTRA/.test(c)).sort(), ['EXCURSION_IN_EXTRA_TIME', 'TRANSIT_EXCEEDED']);
+  assert.deepEqual(problem({ maxTransitDays: 0 }), { code: 'TRANSIT' });
+});
+
+test('losses from delay have their own notice period of 60 days', () => {
+  assert.equal(buildOwnCase(details, cargo, container).deadlines.delay, '2027-02-13');
+});
+
+test('the container number carries a check digit', () => {
+  assert.ok(validContainerNumber('CSQU3054383'));
+  assert.ok(validContainerNumber('csqu 305438-3'));
+  assert.ok(!validContainerNumber('CSQU3054384'));
+  assert.ok(!validContainerNumber('CSQU305438'));
+});
+
+test('papers that contradict each other are reported', () => {
+  const papers = noPapers();
+  const dates = { sailed: '2026-11-22T20:00', plannedSailing: '2026-11-21T12:00' };
+  assert.deepEqual(paperProblems(papers, dates), []);
+  papers.references.billOfLading = 'BL-1';
+  papers.documents.billOfLading = { number: 'BL 2', date: '2026-11-23', sha256: '', fileName: '' };
+  papers.documents.dus = { number: '1', date: '2026-11-22', sha256: '', fileName: '' };
+  assert.deepEqual(paperProblems(papers, dates), ['BILL_DATE', 'BILL_NUMBER', 'DUS_LATE']);
+});
+
+test('each claim asks for the documents that back it', () => {
+  assert.deepEqual(neededDocuments(['DEPARTED_LATE']), ['bookingConfirmation', 'dus', 'billOfLading', 'delayNotice']);
+  assert.deepEqual(neededDocuments([]), ['billOfLading']);
+});

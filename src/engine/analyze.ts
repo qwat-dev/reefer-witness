@@ -5,7 +5,7 @@ const HOUR = 60 * MIN;
 /** Smaller differences are ordinary berthing time, not a delay. */
 const LATE_AFTER = 24 * HOUR;
 
-function validate({ cargo, container, legs, thresholds, plannedDelivery }: CaseInput): void {
+function validate({ cargo, container, legs, thresholds, plannedDelivery, voyage }: CaseInput): void {
   if (cargo.length === 0) throw new Error('The cargo recorder has no readings');
   for (const series of [cargo, container]) {
     for (let i = 1; i < series.length; i++) {
@@ -23,6 +23,9 @@ function validate({ cargo, container, legs, thresholds, plannedDelivery }: CaseI
   if (!legs.some((l) => l.custodian === 'carrier')) throw new Error('Mark at least one leg as carrier custody');
   if (!Number.isFinite(thresholds.setpointC)) throw new Error('The set point must be a number');
   if (plannedDelivery !== undefined && !Number.isFinite(plannedDelivery)) throw new Error('The planned delivery must be a date');
+  for (const v of [voyage?.departure, voyage?.plannedDeparture, voyage?.maxTransitMin]) {
+    if (v !== undefined && !Number.isFinite(v)) throw new Error('The voyage must have valid dates and a valid transit');
+  }
   for (const v of [thresholds.toleranceC, thresholds.minExcursionMin, thresholds.maxGapMin]) {
     if (!Number.isFinite(v) || v < 0) throw new Error('Thresholds must be zero or more');
   }
@@ -98,7 +101,7 @@ const overlaps = (a: { start: number; end: number }, b: { start: number; end: nu
 
 export function analyze(input: CaseInput): Analysis {
   validate(input);
-  const { cargo, container, legs, thresholds: th, plannedDelivery } = input;
+  const { cargo, container, legs, thresholds: th, plannedDelivery, voyage } = input;
   const cargoExcursions = findExcursions(cargo, legs, th);
   const containerExcursions = findExcursions(container, legs, th);
   const cargoGaps = findGaps(cargo, th.maxGapMin);
@@ -125,9 +128,29 @@ export function analyze(input: CaseInput): Analysis {
     });
   }
 
+  if (voyage?.plannedDeparture !== undefined && voyage.departure - voyage.plannedDeparture > LATE_AFTER) {
+    const { departure, plannedDeparture } = voyage;
+    // Cargo handed over after the booked departure gives the carrier its excuse.
+    const excused = handover > plannedDeparture;
+    findings.push({
+      code: excused ? 'HANDED_OVER_LATE' : 'DEPARTED_LATE',
+      side: excused ? 'against' : 'supports',
+      weight: 'medium',
+      start: plannedDeparture,
+      end: excused ? handover : departure,
+      data: { minutes: ((excused ? handover : departure) - plannedDeparture) / MIN },
+    });
+  }
+
+  const transitLimit = voyage?.maxTransitMin === undefined ? Infinity : voyage.departure + voyage.maxTransitMin * MIN;
+  const overTransit = delivery - transitLimit > LATE_AFTER;
+  if (overTransit) {
+    findings.push({ code: 'TRANSIT_EXCEEDED', side: 'supports', weight: 'high', start: transitLimit, end: delivery, data: { minutes: (delivery - transitLimit) / MIN } });
+  }
+
   const inCarrier = cargoExcursions.filter((e) => e.shares.some((s) => custodian.get(s.legId) === 'carrier'));
   if (inCarrier.length === 0) {
-    findings.push({ code: 'NO_CARRIER_EXCURSION', side: 'against', weight: late ? 'medium' : 'high', start: handover, end: delivery, data: { late: late ? 1 : 0 } });
+    findings.push({ code: 'NO_CARRIER_EXCURSION', side: 'against', weight: late || overTransit ? 'medium' : 'high', start: handover, end: delivery, data: { late: late || overTransit ? 1 : 0 } });
   }
 
   for (const e of cargoExcursions) {
@@ -170,6 +193,15 @@ export function analyze(input: CaseInput): Analysis {
     if (confirmed) findings.push({ code: 'CONTAINER_CONFIRMS_CARGO', side: 'supports', weight: 'high', ...common });
     else if (covered) findings.push({ code: 'CONTAINER_CONTRADICTS_CARGO', side: 'against', weight: 'medium', ...common });
     else findings.push({ code: 'CONTAINER_DATA_MISSING', side: 'against', weight: 'medium', ...common });
+  }
+
+  // A failure after the date the cargo should have arrived would not have happened on time.
+  const extraFrom = Math.min(late ? plannedDelivery : Infinity, overTransit ? transitLimit : Infinity);
+  for (const e of inCarrier) {
+    const start = Math.max(e.start, extraFrom);
+    const end = Math.min(e.end, delivery);
+    if (end <= start) continue;
+    findings.push({ code: 'EXCURSION_IN_EXTRA_TIME', side: 'supports', weight: 'high', start, end, data: { minutes: (end - start) / MIN, peakC: e.peakC } });
   }
 
   for (const g of cargoGaps) {

@@ -25,6 +25,9 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
+    "@aws-amplifygen3/auth-js": "^1.0.0",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-amplifygen3/postgrest-js": "^1.0.0",
     "@fontsource-variable/archivo": "^6.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
