@@ -112,7 +112,7 @@ const en: HomeTexts = {
   ],
   stepsTitle: 'From two files to a technical file',
   steps: [
-    { title: 'Upload the records', body: 'The recorder that travelled with the cargo and, if you have it, the container’s log. .csv or .xlsx, with the dates and documents of the shipment.' },
+    { title: 'Upload the records', body: 'The recorder that travelled with the cargo and, if you have it, the container’s log. As .csv or .xlsx files, with the dates and documents of the shipment.' },
     { title: 'Review both readings', body: 'See what the records establish, what is still open to question and which documents are missing.' },
     { title: 'Notify, estimate and share', body: 'Complete the notice, compare your loss with the legal limits, and send the sealed evidence with a link that you can disable.' },
   ],
