@@ -4,6 +4,7 @@ import { demoCases } from './cases.ts';
 import { Logo } from './Logo.tsx';
 import { OwnCase } from './OwnCase.tsx';
 import { ownTexts } from './ownText.ts';
+import { Shared, sharedToken } from './Shared.tsx';
 import { ShipmentView } from './ShipmentView.tsx';
 import { linePath } from './Strip.tsx';
 import { formatters, texts, tripTexts } from './text.ts';
@@ -21,10 +22,12 @@ function initial() {
   };
 }
 
-function Spark({ readings, maxGapMin, setpointC }: { readings: Reading[]; maxGapMin: number; setpointC: number }) {
+function Spark({ readings, maxGapMin }: { readings: Reading[]; maxGapMin: number }) {
   const first = readings[0]!.t;
   const last = readings.at(-1)!.t;
-  const d = linePath(readings, (t) => ((t - first) / (last - first)) * 96, (c) => 23 - (c - setpointC) * 3.2, maxGapMin * 60_000);
+  // Each food has its own scale: the usual reading sits near the bottom.
+  const usual = readings.map((r) => r.c).sort((a, b) => a - b)[readings.length >> 1]!;
+  const d = linePath(readings, (t) => ((t - first) / (last - first)) * 96, (c) => 23 - (c - usual) * 3.2, maxGapMin * 60_000);
   return (
     <svg className="spark" viewBox="0 0 96 28" preserveAspectRatio="none" aria-hidden="true">
       <path d={d} />
@@ -34,16 +37,23 @@ function Spark({ readings, maxGapMin, setpointC }: { readings: Reading[]; maxGap
 
 export function App() {
   const [{ caseId, side, lang }, setView] = useState(initial);
+  const [token, setToken] = useState(sharedToken);
   const t = texts[lang];
   const f = useMemo(() => formatters(lang), [lang]);
   const shipment = demoCases.find((c) => c.id === caseId);
   const onSide = (next: Side) => setView((v) => ({ ...v, side: next }));
 
   useEffect(() => {
+    const follow = () => sharedToken() && setToken(sharedToken());
+    addEventListener('hashchange', follow);
+    return () => removeEventListener('hashchange', follow);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.lang = lang;
-    document.documentElement.dataset.side = side;
-    history.replaceState(null, '', `?${new URLSearchParams({ case: caseId, side, lang })}`);
-  }, [caseId, side, lang]);
+    document.documentElement.dataset.side = token ? 'exporter' : side;
+    history.replaceState(null, '', token ? `?lang=${lang}#shared=${token}` : `?${new URLSearchParams({ case: caseId, side, lang })}`);
+  }, [caseId, side, lang, token]);
 
   return (
     <div className="page">
@@ -61,10 +71,11 @@ export function App() {
         </div>
       </header>
 
+      {token ? <main><Shared token={token} lang={lang} /></main> : <>
       <nav className="cases" aria-label={t.chooseCase}>
         {demoCases.map((c) => (
           <button key={c.id} type="button" aria-pressed={c.id === caseId} onClick={() => setView((v) => ({ ...v, caseId: c.id }))}>
-            <Spark readings={c.input.cargo} maxGapMin={c.input.thresholds.maxGapMin} setpointC={c.input.thresholds.setpointC} />
+            <Spark readings={c.input.cargo} maxGapMin={c.input.thresholds.maxGapMin} />
             <span>{t.caseTitles[c.id]}</span>
           </button>
         ))}
@@ -84,6 +95,7 @@ export function App() {
       <main hidden={caseId !== OWN}>
         <OwnCase lang={lang} side={side} onSide={onSide} active={caseId === OWN} />
       </main>
+      </>}
     </div>
   );
 }

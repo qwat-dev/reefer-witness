@@ -1,16 +1,14 @@
 import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type { FindingCode } from '../engine/index.ts';
+import { sha256Hex } from './hash.ts';
 import { Field } from './OwnCase.tsx';
 import type { OwnTexts } from './ownText.ts';
 import { DOCUMENTS, neededDocuments, REFERENCES } from './papers.ts';
 import type { DocumentKind, Paper, PaperProblem, Papers } from './papers.ts';
+import { certificateOf } from './products.ts';
 import type { Formatters } from './text.ts';
 
-async function sha256(file: File): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 const blank: Paper = { number: '', date: '', sha256: '', fileName: '' };
 
@@ -26,7 +24,7 @@ export function PapersForm({ papers, onChange, o }: { papers: Papers; onChange: 
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      setDocument(kind, { ...paper, sha256: await sha256(file), fileName: file.name.slice(0, 120) });
+      setDocument(kind, { ...paper, sha256: await sha256Hex(await file.arrayBuffer()), fileName: file.name.slice(0, 120) });
       setFailed(null);
     } catch {
       setFailed(kind);
@@ -76,8 +74,8 @@ export function PapersForm({ papers, onChange, o }: { papers: Papers; onChange: 
 }
 
 /** Says which container the chart belongs to, and how complete its papers are. */
-export function Identity({ papers, cargo, route, codes, sample, o }: {
-  papers: Papers; cargo: string; route: { from: string; to: string }; codes: FindingCode[]; sample: boolean; o: OwnTexts;
+export function Identity({ papers, cargo, route, codes, sample, shared, o }: {
+  papers: Papers; cargo: string; route: { from: string; to: string }; codes: FindingCode[]; sample: boolean; shared: boolean; o: OwnTexts;
 }) {
   const { container, vessel, voyage, ...rest } = papers.references;
   const needed = neededDocuments(codes);
@@ -97,23 +95,24 @@ export function Identity({ papers, cargo, route, codes, sample, o }: {
         <p>{sample ? o.sampleContainer : o.short.container}</p>
         <p className={container.trim() ? 'container-number' : 'container-number none'}>{container.trim().toUpperCase() || o.noContainer}</p>
       </div>
-      <a href="#documents" className="outline">{o.documentCount(have, needed.length)}</a>
+      {!shared && <a href="#documents" className="outline">{o.documentCount(have, needed.length)}</a>}
       {known.length > 0 && <dl>{known.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     </div>
   );
 }
 
-export function PapersReport({ papers, codes, problems, o, f }: {
-  papers: Papers; codes: FindingCode[]; problems: PaperProblem[]; o: OwnTexts; f: Formatters;
+export function PapersReport({ papers, product, codes, problems, shared, o, f }: {
+  papers: Papers; product: string; codes: FindingCode[]; problems: PaperProblem[]; shared: boolean; o: OwnTexts; f: Formatters;
 }) {
   const needed = neededDocuments(codes);
-  const shown = DOCUMENTS.filter((d) => needed.includes(d) || papers.documents[d]);
+  const shown = DOCUMENTS.filter((d) => (!shared && needed.includes(d)) || papers.documents[d]);
+  if (shared && shown.length === 0) return null;
   const references = REFERENCES.filter((r) => papers.references[r].trim() !== '');
   return (
     <section className="seal papers-report" id="documents">
       <div>
-        <h2>{o.toCollect}</h2>
-        <p className="help">{o.toCollectHelp}</p>
+        <h2>{shared ? o.papers : o.toCollect}</h2>
+        {!shared && <p className="help">{o.toCollectHelp}</p>}
         {references.length > 0 && (
           <dl>
             {references.map((r) => [<dt key={r}>{o.reference[r]}</dt>, <dd key={`${r}v`}>{papers.references[r]}</dd>])}
@@ -121,7 +120,7 @@ export function PapersReport({ papers, codes, problems, o, f }: {
         )}
       </div>
       <div>
-        {problems.length > 0 && (
+        {!shared && problems.length > 0 && (
           <div className="form-error">
             <p>{o.mismatch}</p>
             <ul>{problems.map((p) => <li key={p}>{o.paperProblem[p]}</li>)}</ul>
@@ -132,8 +131,8 @@ export function PapersReport({ papers, codes, problems, o, f }: {
             const paper = papers.documents[kind];
             return (
               <li key={kind}>
-                <p className="paper-name"><span>{o.document[kind].name}</span><span className={`holder ${paper ? 'carrier' : ''}`}>{paper ? o.have : o.missing}</span></p>
-                <p className="help">{o.document[kind].proves}</p>
+                <p className="paper-name"><span>{o.document[kind].name}</span>{!shared && <span className={`holder ${paper ? 'carrier' : ''}`}>{paper ? o.have : o.missing}</span>}</p>
+                {!shared && <p className="help">{o.document[kind].proves}{kind === 'sanitary' && ` ${o.certificate[certificateOf(product)]}`}</p>}
                 {paper && (paper.number || paper.date) && <p>{[paper.number, paper.date && f.longDay(Date.parse(paper.date))].filter(Boolean).join(', ')}</p>}
                 {paper?.sha256 && <code>{paper.sha256}</code>}
               </li>

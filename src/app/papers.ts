@@ -4,7 +4,7 @@ import type { FindingCode } from '../engine/index.ts';
 export const REFERENCES = ['contract', 'booking', 'billOfLading', 'container', 'seal', 'vessel', 'voyage'] as const;
 export type Reference = (typeof REFERENCES)[number];
 
-export const DOCUMENTS = ['bookingConfirmation', 'dus', 'billOfLading', 'delayNotice', 'arrivalNotice', 'maintenance', 'survey'] as const;
+export const DOCUMENTS = ['bookingConfirmation', 'loadingRecord', 'sanitary', 'dus', 'billOfLading', 'delayNotice', 'arrivalNotice', 'maintenance', 'survey'] as const;
 export type DocumentKind = (typeof DOCUMENTS)[number];
 
 export interface Paper {
@@ -55,8 +55,11 @@ export function paperProblems({ references, documents }: Papers, dates: { sailed
   return found;
 }
 
-const COLD: DocumentKind[] = ['maintenance', 'survey'];
+const COLD: DocumentKind[] = ['loadingRecord', 'sanitary', 'maintenance', 'survey'];
 const NEEDS: Partial<Record<FindingCode, DocumentKind[]>> = {
+  // What the cargo was like when it left the exporter's hands.
+  EXCURSION_BEFORE_HANDOVER: ['loadingRecord'],
+  OUT_OF_RANGE_AT_HANDOVER: ['loadingRecord'],
   DEPARTED_LATE: ['bookingConfirmation', 'dus', 'billOfLading', 'delayNotice'],
   HANDED_OVER_LATE: ['bookingConfirmation', 'dus', 'delayNotice'],
   TRANSIT_EXCEEDED: ['bookingConfirmation', 'billOfLading', 'arrivalNotice'],

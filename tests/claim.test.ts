@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { damageLimit, delayLimit, lossOf, parseAmount } from '../src/app/claim.ts';
+import { carrierExcursions, suggestedKinds, writeNotice } from '../src/app/notice.ts';
+import type { NoticeForm } from '../src/app/notice.ts';
+import { buildOwnCase, guessColumns } from '../src/app/own.ts';
+import type { OwnDetails } from '../src/app/own.ts';
+import { noPapers } from '../src/app/papers.ts';
+
+test('amounts are read as written in Chile or abroad, and never guessed', () => {
+  for (const [text, value] of [['25000', 25000], ['25.000', 25000], ['25,000', 25000], ['1.234.567', 1234567], ['25.000,50', 25000.5], ['25,000.50', 25000.5], ['12,5', 12.5], ['$ 300', 300], ['0', 0]] as const) {
+    assert.equal(parseAmount(text), value, text);
+  }
+  for (const text of ['', 'abc', '-5', '1.2.3', '25.000.50', '1,2345']) assert.equal(parseAmount(text), null, text);
+});
+
+test('the damage limit takes the higher of packages and weight', () => {
+  assert.deepEqual(damageLimit({ packages: 1, grossKg: 24000, unitValue: 2 }), { amount: 120000, basis: 'weight' });
+  assert.deepEqual(damageLimit({ packages: 4800, grossKg: 24000, unitValue: 1 }), { amount: 4008000, basis: 'packages' });
+});
+
+test('the delay limit never exceeds the freight of the contract', () => {
+  assert.equal(delayLimit(5000, 5000).amount, 5000);
+  assert.equal(delayLimit(5000, 40000).amount, 12500);
+});
+
+test('a loss is never negative', () => {
+  assert.equal(lossOf({ expected: 100, obtained: 40, extra: 5 }), 65);
+  assert.equal(lossOf({ expected: 100, obtained: 140, extra: 5 }), 5);
+});
+
+const read = (name: string) => readFileSync(new URL(`../cases/01-failure-at-sea/${name}.csv`, import.meta.url), 'utf8');
+const cargo = read('cargo');
+const container = read('container');
+const papers = noPapers();
+papers.references.container = 'RWSU4829157';
+const details: OwnDetails = {
+  product: 'cherries', productName: '', from: 'San Antonio', to: 'Shanghai', offset: 'Z',
+  loaded: '2026-11-20T08:00', handover: '2026-11-21T08:00', sailed: '2026-11-22T20:00', delivered: '2026-12-15T20:00',
+  planned: '2026-12-11T20:00', plannedSailing: '', maxTransitDays: null, papers,
+  setpointC: -0.5, toleranceC: 0.5, cargo: guessColumns(cargo), container: guessColumns(container),
+};
+const form: NoticeForm = { damage: true, delay: true, carrier: 'Carrier X', sender: '', onBehalfOf: null, nature: '40 boxes with rot' };
+
+test('the notice states the facts of the case, in both languages', () => {
+  const shipment = buildOwnCase(details, cargo, container);
+  assert.deepEqual(suggestedKinds(shipment), { damage: true, delay: true });
+  const en = writeNotice(shipment, form, 'en', 0);
+  for (const part of ['To: Carrier X', 'RWSU4829157', '40 boxes with rot', 'own log also left the range', '4\u00a0days after the agreed date', 'articles 1027 and 1029', '[name, position and company]']) assert.ok(en.includes(part), part);
+  const es = writeNotice(shipment, { ...form, delay: false, onBehalfOf: '' }, 'es', 0);
+  for (const part of ['En nombre de [consignatario]', 'el artículo 1027 del Código']) assert.ok(es.includes(part), part);
+  assert.ok(!es.includes('1029') && !es.includes('Atraso\n'));
+});
+
+test('the notice does not blame the carrier for what happened before handover', () => {
+  // Handed over in the middle of the failure: only what follows belongs to the carrier.
+  const shipment = buildOwnCase({ ...details, handover: '2026-12-01T16:00', sailed: '2026-12-01T20:00', planned: '' }, cargo, null);
+  const [e] = carrierExcursions(shipment);
+  assert.equal(e!.start, Date.parse('2026-12-01T16:00Z'));
+  const before = buildOwnCase({ ...details, handover: '2026-12-04T08:00', sailed: '2026-12-05T08:00', planned: '' }, cargo, null);
+  assert.deepEqual(carrierExcursions(before), []);
+  assert.ok(!writeNotice(before, { ...form, delay: false }, 'en', 0).includes('in your charge'));
+});

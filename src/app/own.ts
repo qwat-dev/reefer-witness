@@ -38,6 +38,13 @@ export interface OwnDetails {
   toleranceC: number;
   cargo: Columns;
   container: Columns | null;
+  /** The Excel workbooks that the CSV files came from. Fingerprints computed in the browser. */
+  originals?: Partial<Record<FileField, Original>>;
+}
+
+export interface Original {
+  name: string;
+  sha256: string;
 }
 
 export type DateField = 'loaded' | 'handover' | 'sailed' | 'delivered' | 'planned' | 'plannedSailing';
@@ -158,6 +165,7 @@ export function buildOwnCase(details: OwnDetails, cargoCsv: string, containerCsv
     input,
     analysis: analyze(input),
     delivery: delivered,
+    deliveryDay: day,
     cargo: { product: details.product, productName: details.productName },
     route: { from: details.from, to: details.to },
     papers: details.papers,

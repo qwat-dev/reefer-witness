@@ -1,8 +1,8 @@
 {
   "id": "03-sensors-disagree",
-  "title": "Avocados: sensors disagree at the port",
+  "title": "Lemons: sensors disagree at the port",
   "synthetic": true,
-  "product": "avocados",
+  "product": "lemons",
   "from": "San Antonio",
   "to": "Rotterdam",
   "plannedDelivery": "2026-12-20T20:00:00.000Z",
@@ -37,8 +37,8 @@
     }
   ],
   "thresholds": {
-    "setpointC": 5,
-    "toleranceC": 1,
+    "setpointC": 10,
+    "toleranceC": 3,
     "minExcursionMin": 120,
     "maxGapMin": 90
   },

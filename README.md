@@ -5,13 +5,49 @@
 
 # Reefer Witness
 
-Cross-examines the temperature logs of a refrigerated container before the carrier does.
+**Cross-examines the temperature logs of a refrigerated container before the carrier does.**
 
-For any food that travels refrigerated or frozen: fruit, vegetables, meat, fish and seafood, dairy. When a container arrives warm or late, the exporter has days to gather evidence. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, and lists the weak points of the exporter's own case.
+When a container of food arrives warm or late, the exporter has very little time: under Chilean law, written notice of visible damage is due by the next working day. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, shows the weak points of the exporter's own case, and drafts the notice to the carrier.
 
-**Live preview:** https://preview-jxgm--reefer-witness.amplify.app
+It works for any food that travels refrigerated or frozen: fruit, vegetables, meat, fish and seafood, dairy.
 
-**Status:** four sample shipments (cherries, frozen salmon, avocados and chilled pork), analysis of your own files, accounts and sealed cases. Real connections to carriers and devices come next.
+**Live preview:** https://preview-jxgm--reefer-witness.amplify.app (no account needed)
+
+![The analysis of a sample shipment: the cargo recorder and the container's log leave the allowed range at the same time](docs/images/analysis.png)
+
+## Try it in one minute
+
+1. Open the preview. The first sample is a cooling failure at sea.
+2. Switch "Read the evidence as" to **Carrier** to see the arguments you would face.
+3. Choose **Analyze your own container**, then **Fill in with a sample** and **Analyze**.
+4. Scroll to **Notice to the carrier** and **How much you could claim**.
+5. To seal a case and share it with a link, create an account with any email.
+
+The [user guide](docs/user-guide.md) covers every step.
+
+## What it does
+
+| Step | What you get |
+| --- | --- |
+| Compare | Two temperature records on one chart, split by who held the cargo |
+| Cross-examine | What supports the claim and what weakens it, from both sides |
+| Check the papers | Which documents back the claim, what each one proves, and what contradicts what |
+| Notify | A notice of damage or delay, in English or Spanish, with its legal deadlines |
+| Estimate | The loss against the legal limits of the carrier's liability |
+| Seal | The database fingerprints and dates the files; nobody can edit them in the app afterwards |
+| Share | A read-only link that expires and can be disabled |
+
+The analysis uses fixed rules, not a language model. The same files always give the same answer.
+
+## How it uses AWS Amplify
+
+| Piece | Use |
+| --- | --- |
+| Hosting | Builds and serves the app (`amplify.jsonc`) |
+| Auth | Email and password accounts, with password recovery. Only needed to save a case |
+| Postgres | Keeps, seals and shares the saved cases (`migrations/`) |
+
+The database does the sealing, not the browser. [Architecture](docs/architecture.md) explains how the pieces fit, and [Security](docs/security.md) explains who can see what and how that is tested.
 
 ## Run it
 
@@ -19,86 +55,46 @@ Needs Node 22.18 or later.
 
 ```sh
 npm ci
-npm run dev     # opens the app at http://localhost:5173, without accounts
+npm run dev     # the app at http://localhost:5173, without accounts
 npm run check   # types, tests and production build
-npm run cases   # rebuilds the synthetic demo cases
+npm run cases   # rebuilds the sample cases
 ```
 
-With accounts and saved cases, you also need Docker and a recent AWS CLI v2. No AWS account is needed:
+With accounts and saved cases you also need Docker and a recent AWS CLI v2. No AWS account is needed:
 
 ```sh
 aws amplifygen3 local run
 ```
 
-## The interface
-
-One switch reads the same evidence from both sides. As the exporter, you see what to collect. As the carrier, you see the arguments you will face. Every argument has a number that points to its evidence on the chart.
-
-It works in English and Spanish, by keyboard and on phones, and the address keeps the shipment, side and language so a view can be shared.
-
-## Two sources, one trip
-
-"Replay the trip" shows what the app would have said on each day, using only the messages received by then.
-
-| Source | Message format | Status |
-| --- | --- | --- |
-| Pallet recorder | The device payload that [Tive documents](https://developers.tive.com/docs/data-structures) | Simulated |
-| Container unit | A neutral format of this project (`src/feeds/messages.ts`) | Simulated |
-
-**No real carrier or device is connected.** `src/feeds/simulate.ts` generates the messages in the browser. Carriers share their message contents only with contract customers, so each one needs a small translation to the neutral format.
-
-At sea the pallet recorder has no mobile coverage. The app treats that as stored data, not as missing data.
-
-Every message is sealed with SHA-256 together with the one before it (`src/feeds/seal.ts`). A later change shows, as long as the other side also holds the final fingerprint. The seal does not prove the date by itself.
-
-## Your own container
-
-"Analyze your own container" takes the recorder's CSV, the container's log if you have it, and the dates of the trip. The analysis runs in the browser and needs no account.
-
-Choose the product to see its published temperature: the USDA's Handbook 669 for chilled food and the Codex Alimentarius code CAC/RCP 8-1976 for frozen food. It is a reference only; the analysis uses the limits you enter. Frozen cargo has no lower limit, so only warming counts.
-
-It also compares what the carrier promised with what happened: the booked departure, the agreed delivery and the longest transit in the contract. A cooling failure during the extra days is tied to the delay.
-
-The chart always names its container, with the product, route, vessel, booking, bill of lading and seal. The paper trail gets the same treatment. The app lists the documents that back each claim, says what each one proves, and reports contradictions: a mistyped container number (ISO 6346 check digit), a bill of lading dated on another day, or a DUS (the Chilean export declaration) dated after the booked departure. Documents never leave the browser; only their SHA-256 fingerprint is kept.
-
-## How it uses AWS Amplify
-
-| Piece | Use |
-| --- | --- |
-| Hosting | Builds and serves the app (`amplify.jsonc`) |
-| Auth | Email and password accounts, only needed to save cases |
-| Postgres | `saved_cases` keeps the original files (`migrations/`) |
-
-The database does the sealing, not the browser. A trigger computes the fingerprint of each file and sets the date, and nobody is granted `UPDATE`, so the app cannot change a saved case. Row level security keeps each case visible only to its owner.
-
-`scripts/check-backend.ts` proves this against a running backend: another user sees nothing, the owner cannot edit, and a client cannot forge a date or a fingerprint. It creates two users, so do not run it on production.
+To deploy to your own AWS account:
 
 ```sh
 aws amplifygen3 deploy                  # preview
 aws amplifygen3 deploy -e production
 ```
 
-## What the engine does
+## Documentation
 
-- Reads CSV files (`,` `;` or tab; °C or °F). Dates must be ISO: ambiguous ones are rejected, not guessed.
-- Finds warm and cold excursions and splits them between custody legs.
-- Reports what weakens the claim: excursions before handover, a container log that disagrees, data gaps and incomplete coverage.
-- Measures the delay against the agreed delivery date, even when the cold never failed.
-- Measures late departures, and transits longer than the contract allows.
-- Calculates the Chilean notice deadlines (Commercial Code, articles 1027 for damage and 1029 for delay).
+| Document | For |
+| --- | --- |
+| [User guide](docs/user-guide.md) | Using the app, file formats, what each result means |
+| [Architecture](docs/architecture.md) | How the code, the database and Amplify fit together, and why |
+| [Security and privacy](docs/security.md) | Where the data is, who can read it, and the checks that prove it |
+| [Rules and sources](docs/rules-and-sources.md) | Every rule of the analysis, with the law or publication behind it |
 
-The rules are deterministic, so the same files always give the same result.
+## What is real and what is not
+
+- **Real:** the analysis, the accounts, the sealing, the links, the legal deadlines and limits, and the published temperature range of each food.
+- **Invented:** the four sample shipments, with their readings, container, booking, bill of lading, seal and DUS numbers. They follow the usual formats, but no real shipment, company or vessel is represented.
+- **Simulated:** "Replay the trip" generates its messages in the browser. No carrier or device is connected.
 
 ## Limits
 
-- The limits in `cases/` are demo values. Use the ones agreed for your product and contract.
 - The engine shows when temperatures left the range. It does not prove that this caused the damage.
 - The app checks that documents agree with each other. It does not certify that they are authentic.
 - The seal shows that a file has not changed since it was saved. It does not show that its readings are true.
-- Deadlines depend on the applicable law and contract. This is not legal advice.
-
-All data in `cases/` is synthetic, and so are the container, booking, bill of lading, seal and DUS numbers of the samples. They follow the usual formats, but no real shipment is represented.
+- Deadlines, limits and the notice follow Chilean law. Another law may govern your contract. This is not legal advice.
 
 ## License
 
-MIT
+[MIT](LICENSE)

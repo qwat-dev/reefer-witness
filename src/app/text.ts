@@ -35,6 +35,7 @@ export interface Texts {
   cargo: string;
   container: string;
   allowed: string;
+  source: Record<'chilled' | 'frozen', string>;
   noData: string;
   wholeTrip: string;
   ignored: (hours: string) => string;
@@ -93,7 +94,7 @@ const en: Texts = {
   caseTitles: {
     '01-failure-at-sea': 'Cherries: cooling failure at sea',
     '02-warm-before-handover': 'Frozen salmon: loaded too warm',
-    '03-sensors-disagree': 'Avocados: sensors disagree',
+    '03-sensors-disagree': 'Lemons: sensors disagree',
     '04-late-arrival': 'Pork: cold, but 12 days late',
   },
   legs: { packhouse: 'Plant', port: 'Port of origin', sea: 'Sea voyage', destination: 'Destination' },
@@ -130,6 +131,7 @@ const en: Texts = {
   cargo: 'Cargo recorder',
   container: 'Container return air',
   allowed: 'Allowed range',
+  source: { chilled: 'Limits published by the USDA (Handbook 669)', frozen: 'Limit of the Codex Alimentarius (CAC/RCP 8-1976)' },
   noData: 'No data',
   wholeTrip: 'Show whole trip',
   ignored: (h) => `Peaks shorter than ${h}, such as defrost cycles, are ignored.`,
@@ -208,7 +210,7 @@ const en: Texts = {
   readings: 'Readings as a table',
   readingsNote: (s, t) => `Showing ${s} of ${t} moments in this part of the trip.`,
   time: 'Time (UTC)',
-  footer: 'These shipments are invented, and so are their limits. Reefer Witness shows when temperatures left the range. It does not prove what caused the damage, and it is not legal advice.',
+  footer: 'These shipments are invented. Their temperature limits are the ones published for each food; your contract may set others. Reefer Witness shows when temperatures left the range. It does not prove what caused the damage, and it is not legal advice.',
   replay: 'Replay the trip',
   pause: 'Pause',
   resume: 'Continue',
@@ -218,7 +220,7 @@ const en: Texts = {
   dayOf: (d, n, leg) => `Day ${d} of ${n}. ${leg}.`,
   connections: 'Two connected sources',
   simulated: 'Simulated connection. The messages are generated in this page; no carrier or device is involved.',
-  formats: { carrier: 'Neutral format of this app. Carriers share theirs only with contract customers.', pallet: 'Format that Tive documents for its webhooks.' },
+  formats: { carrier: 'Neutral format of this app. Carriers share theirs only with contract customers.', pallet: 'Format that a recorder maker publishes for its webhooks.' },
   receiving: 'Receiving',
   stored: 'Out of mobile coverage. The recorder is storing its readings.',
   waiting: 'Waiting for the first message',
@@ -255,7 +257,7 @@ const es: Texts = {
   caseTitles: {
     '01-failure-at-sea': 'Cerezas: falla de frío en altamar',
     '02-warm-before-handover': 'Salmón congelado: mal enfriado',
-    '03-sensors-disagree': 'Paltas: sensores en desacuerdo',
+    '03-sensors-disagree': 'Limones: sensores en desacuerdo',
     '04-late-arrival': 'Cerdo: frío, pero 12 días tarde',
   },
   legs: { packhouse: 'Planta', port: 'Puerto de origen', sea: 'Viaje por mar', destination: 'Destino' },
@@ -292,6 +294,7 @@ const es: Texts = {
   cargo: 'Sensor de la carga',
   container: 'Aire de retorno del contenedor',
   allowed: 'Rango permitido',
+  source: { chilled: 'Límites publicados por el USDA (manual 669)', frozen: 'Límite del Codex Alimentarius (CAC/RCP 8-1976)' },
   noData: 'Sin datos',
   wholeTrip: 'Ver todo el viaje',
   ignored: (h) => `Se ignoran los picos de menos de ${h}, como los ciclos de deshielo.`,
@@ -370,7 +373,7 @@ const es: Texts = {
   readings: 'Lecturas en tabla',
   readingsNote: (s, t) => `Se muestran ${s} de ${t} momentos de esta parte del viaje.`,
   time: 'Hora (UTC)',
-  footer: 'Estos embarques son inventados, igual que sus límites. Reefer Witness muestra cuándo la temperatura salió de rango. No prueba qué causó el daño ni es asesoría legal.',
+  footer: 'Estos embarques son inventados. Sus límites de temperatura son los publicados para cada alimento; tu contrato puede fijar otros. Reefer Witness muestra cuándo la temperatura salió de rango. No prueba qué causó el daño ni es asesoría legal.',
   replay: 'Reproducir el viaje',
   pause: 'Pausar',
   resume: 'Continuar',
@@ -380,7 +383,7 @@ const es: Texts = {
   dayOf: (d, n, leg) => `Día ${d} de ${n}. ${leg}.`,
   connections: 'Dos fuentes conectadas',
   simulated: 'Conexión simulada. Los mensajes se generan en esta página; no participa ninguna naviera ni sensor.',
-  formats: { carrier: 'Formato neutro de esta app. Las navieras solo muestran el suyo a clientes con contrato.', pallet: 'Formato que Tive documenta para sus webhooks.' },
+  formats: { carrier: 'Formato neutro de esta app. Las navieras solo muestran el suyo a clientes con contrato.', pallet: 'Formato que un fabricante de sensores publica para sus webhooks.' },
   receiving: 'Recibiendo',
   stored: 'Sin cobertura móvil. El sensor está guardando sus lecturas.',
   waiting: 'Esperando el primer mensaje',

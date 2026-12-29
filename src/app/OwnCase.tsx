@@ -7,7 +7,11 @@ import type { BackendProblem, SavedCaseFiles, User } from './backend.ts';
 import { sampleFiles } from './cases.ts';
 import type { DemoCase } from './cases.ts';
 import { buildOwnCase, decodeFile, guessColumns, MAX_FILE_BYTES, OwnCaseError } from './own.ts';
-import type { Columns, DateField, FileField, OwnDetails } from './own.ts';
+import type { Columns, DateField, FileField, Original, OwnDetails } from './own.ts';
+import { claimTexts } from './claimText.ts';
+import { sha256Hex } from './hash.ts';
+import { SharePanel } from './Shared.tsx';
+import { isXlsx, xlsxToCsv } from './xlsx.ts';
 import { ownCaseTexts, ownTexts } from './ownText.ts';
 import type { OwnTexts } from './ownText.ts';
 import { noPapers } from './papers.ts';
@@ -22,6 +26,8 @@ interface PickedFile {
   name: string;
   text: string;
   columns: Columns;
+  /** Set when the text came from an Excel workbook. */
+  original?: Original;
 }
 interface Draft {
   product: string;
@@ -80,6 +86,7 @@ const detailsOf = ({ product, productName, from, to, offset, dates, transit, pap
   maxTransitDays: transit.trim() === '' ? null : toNumber(transit), papers,
   setpointC: toNumber(setpoint), toleranceC: toNumber(tolerance),
   cargo: cargo.columns, container: files.container?.columns ?? null,
+  ...((cargo.original || files.container?.original) && { originals: { ...(cargo.original && { cargo: cargo.original }), ...(files.container?.original && { container: files.container.original }) } }),
 });
 
 function draftOf({ details: d, cargo_csv, container_csv }: SavedCaseFiles): Draft {
@@ -90,8 +97,8 @@ function draftOf({ details: d, cargo_csv, container_csv }: SavedCaseFiles): Draf
     transit: d.maxTransitDays === null ? '' : String(d.maxTransitDays), papers: d.papers,
     setpoint: String(d.setpointC), tolerance: String(d.toleranceC),
     files: {
-      cargo: { name: 'cargo.csv', text: cargo_csv, columns: d.cargo },
-      container: container_csv !== null && d.container ? { name: 'container.csv', text: container_csv, columns: d.container } : null,
+      cargo: { name: 'cargo.csv', text: cargo_csv, columns: d.cargo, ...(d.originals?.cargo && { original: d.originals.cargo }) },
+      container: container_csv !== null && d.container ? { name: 'container.csv', text: container_csv, columns: d.container, ...(d.originals?.container && { original: d.originals.container }) } : null,
     },
   };
 }
@@ -115,10 +122,19 @@ function FileInput({ field, file, onFile, onError, o }: {
     e.target.value = '';
     if (!chosen) return;
     if (chosen.size > MAX_FILE_BYTES) return onError(o.tooBig(chosen.name));
-    const text = await chosen.arrayBuffer().then(decodeFile, () => null);
-    if (text === null) return onError(o.notText(chosen.name));
+    let file: PickedFile;
+    try {
+      const bytes = await chosen.arrayBuffer();
+      const excel = isXlsx(bytes);
+      const text = excel ? await xlsxToCsv(bytes) : decodeFile(bytes);
+      if (text === null) return onError(o.notText(chosen.name));
+      if (excel && new Blob([text]).size > MAX_FILE_BYTES) return onError(o.tooBig(chosen.name));
+      file = { ...picked(chosen.name, text), ...(excel && { original: { name: chosen.name.slice(0, 120), sha256: await sha256Hex(bytes) } }) };
+    } catch {
+      return onError(o.notText(chosen.name));
+    }
     onError('');
-    onFile(picked(chosen.name, text));
+    onFile(file);
   }
   const headers = file ? csvHeaders(file.text) : [];
   const setColumns = (change: Partial<Columns>) => file && onFile({ ...file, columns: { ...file.columns, ...change } });
@@ -127,7 +143,7 @@ function FileInput({ field, file, onFile, onError, o }: {
       <p className="file-title">{o.file[field]}</p>
       <p className="help">{o.fileHelp[field]}</p>
       <div className="file-pick">
-        <input id={id} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onChange={choose} />
+        <input id={id} type="file" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain" onChange={choose} />
         <label htmlFor={id} className="outline">{file ? file.name : o.noFile}<span className="sr"> {o.file[field]}</span></label>
         {file && <button type="button" className="link" onClick={() => onFile(null)}>{o.remove}</button>}
       </div>
@@ -258,6 +274,8 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
                     const print = field === 'cargo' ? saved.cargo_sha256 : saved.container_sha256;
                     return print && <div key={field}><p className="help">{o.fingerprint[field]}</p><code>{print}</code></div>;
                   })}
+                  {Object.values(result.details.originals ?? {}).map((x) => <div key={x.sha256}><p className="help">{claimTexts[lang].original(x.name)}</p><code>{x.sha256}</code></div>)}
+                  <SharePanel caseId={saved.id} lang={lang} />
                 </div>
               ) : user ? (
                 <form className="save" onSubmit={save}>

@@ -26,6 +26,8 @@ export interface DemoCase {
   input: CaseInput;
   analysis: Analysis;
   delivery: number;
+  /** The calendar day of the delivery, where it was written. Deadlines count from it. */
+  deliveryDay: string;
   deadlines: NoticeDeadlines;
   cargo: Cargo;
   route: { from: string; to: string };
@@ -63,6 +65,7 @@ function build(meta: Meta, cargoCsv: string, containerCsv: string, papers: Paper
     input,
     analysis: analyze(input),
     delivery,
+    deliveryDay: new Date(delivery).toISOString().slice(0, 10),
     cargo: { product: meta.product, productName: '' },
     route: { from: meta.from, to: meta.to },
     papers,
@@ -74,9 +77,9 @@ function build(meta: Meta, cargoCsv: string, containerCsv: string, papers: Paper
 const EXPORT = { bookingConfirmation: '2026-11-10', dus: '2026-11-20', billOfLading: '2026-11-22' };
 
 export const demoCases: DemoCase[] = [
-  build(meta1, cargo1, container1, samplePapers({ container: 'RWSU4829157', booking: '261148203', bill: 'SAISHA2611482', seal: 'CL4829156', vessel: 'Austral Horizon', voyage: '647W', dus: '9418273-6' }, EXPORT)),
+  build(meta1, cargo1, container1, samplePapers({ container: 'RWSU4829157', booking: '261148203', bill: 'SAISHA2611482', seal: 'CL4829156', vessel: 'Austral Horizon', voyage: '647W', dus: '9418273-6' }, { ...EXPORT, loadingRecord: '2026-11-20', sanitary: '2026-11-20' })),
   build(meta2, cargo2, container2, samplePapers({ container: 'RWSU6130472', booking: '261153718', bill: 'SVEYOK2611537', seal: 'CL4830742', vessel: 'Pacific Lantern', voyage: '112N', dus: '9420651-1' }, EXPORT)),
-  build(meta3, cargo3, container3, samplePapers({ container: 'RWSU2705861', booking: '261160945', bill: 'SAIRTM2611609', seal: 'CL4831398', vessel: 'Andes Meridian', voyage: '083E', dus: '9423907-K' }, { ...EXPORT, survey: '2026-12-20' })),
+  build(meta3, cargo3, container3, samplePapers({ container: 'RWSU2705861', booking: '261160945', bill: 'SAIRTM2611609', seal: 'CL4831398', vessel: 'Andes Meridian', voyage: '083E', dus: '9423907-K' }, { ...EXPORT, loadingRecord: '2026-11-20', survey: '2026-12-20' })),
   build(meta4, cargo4, container4, samplePapers({ container: 'RWSU9053214', booking: '261172386', bill: 'SAIPUS2611723', seal: 'CL4833061', vessel: 'Southern Compass', voyage: '209W', dus: '9426148-4' }, { ...EXPORT, arrivalNotice: '2027-01-03' })),
 ];
 

@@ -1,0 +1,81 @@
+# Architecture
+
+```mermaid
+flowchart LR
+  files[CSV or Excel files] --> browser
+  subgraph browser[Browser]
+    engine[Rule engine] --> view[Analysis, notice, estimate]
+  end
+  browser -- "only when saving or sharing" --> amplify
+  subgraph amplify[AWS Amplify]
+    hosting[Hosting]
+    auth[Auth]
+    api[Data API] --> db[(Postgres)]
+  end
+  hosting --> browser
+```
+
+The analysis runs entirely in the browser. The backend is only involved when someone signs in, saves a case or opens a shared link.
+
+## Code
+
+| Folder | Contents |
+| --- | --- |
+| `src/engine/` | The rules: excursions, custody, findings, deadlines and the CSV reader. No interface, no network, no dependencies |
+| `src/app/` | The React interface |
+| `src/feeds/` | The simulated messages behind "Replay the trip" |
+| `migrations/` | The database, one file per change |
+| `cases/` | The four sample shipments, built by `scripts/generate-cases.ts` |
+| `tests/` | Tests for the engine, the forms, the notice, the estimate and the Excel reader |
+| `scripts/check-backend.ts` | Tests privacy, sealing and links against a running backend |
+
+Useful files in `src/app/`:
+
+| File | Purpose |
+| --- | --- |
+| `products.ts` | Foods and their published temperatures |
+| `own.ts` | Turns a person's form and files into a case for the engine |
+| `papers.ts` | Documents, contradictions between them, and the check digit of the container number |
+| `notice.ts`, `claim.ts` | The notice to the carrier and the legal limits |
+| `xlsx.ts` | Reads Excel workbooks without a library |
+| `backend.ts` | Every call to Amplify. Its SDK loads only when needed |
+| `text.ts`, `ownText.ts`, `claimText.ts` | All wording, in English and Spanish |
+
+## Database
+
+| Table | Contents |
+| --- | --- |
+| `saved_cases` | Name, form details, the original CSV text, two fingerprints and the sealing date |
+| `case_shares` | One link per case: a random token and an expiry date |
+
+- A trigger, `seal_saved_case`, computes the fingerprints and the date on insert. The client has no permission to write those columns.
+- Nobody is granted `UPDATE` on `saved_cases`.
+- A function, `shared_case`, returns one case for one exact, unexpired token. Visitors have no access to the tables.
+
+Each Amplify environment has its own database. The repository holds the structure, never the data.
+
+## Decisions
+
+**Fixed rules instead of a language model.** Someone will challenge the result, so the same files must always give the same answer, and each finding must point to its readings.
+
+**Sealing in the database.** A date set by the browser proves nothing, because its owner can change it.
+
+**Ambiguous dates are refused.** Confusing 3 April with 4 March could move a failure from one party's custody to the other's.
+
+**Short peaks are ignored.** Deviations under two hours, such as defrost cycles, do not count.
+
+**Frozen cargo has only an upper limit.** At −25 °C a frozen product has lost nothing.
+
+**The token of a link travels after `#`.** Browsers do not send that part of an address to the server, so it stays out of access logs.
+
+**An Excel file becomes CSV before it is sealed.** The database fingerprints that CSV. The app also records the name and fingerprint of the original workbook, computed in the browser, so the person should keep it.
+
+**No library for Excel.** A log only needs the cells of one sheet. The reader is about 130 lines, is tested, and adds no dependency.
+
+## Built with the AWS Amplify skill
+
+The Amplify part was built with Claude Code and the `aws-amplify` skill from the AWS Agent Toolkit: the app's configuration, the migrations with their grants and policies, the local stack and the deployments.
+
+## Quality checks
+
+`npm run check` runs the type checker, the tests and the production build. GitHub Actions repeats it on every push and confirms that the sample cases match their generator.

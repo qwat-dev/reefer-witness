@@ -38,10 +38,10 @@
   ],
   "thresholds": {
     "setpointC": -18,
-    "toleranceC": 3,
+    "toleranceC": 0,
+    "frozen": true,
     "minExcursionMin": 120,
-    "maxGapMin": 90,
-    "frozen": true
+    "maxGapMin": 90
   },
   "expected": {
     "mainLegId": "packhouse",

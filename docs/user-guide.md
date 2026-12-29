@@ -1,0 +1,59 @@
+# User guide
+
+The app works in English and Spanish, by keyboard and on phones. The samples, the analysis, the notice and the estimate need no account.
+
+## Read a sample
+
+Each tab is one shipment:
+
+| Sample | What happens | What it teaches |
+| --- | --- | --- |
+| Cherries | The cooling fails at sea and both records show it | A claim that holds |
+| Frozen salmon | It was loaded too warm | The failure came before the carrier had the cargo |
+| Lemons | The recorder warms up at the port and the container's log does not | Evidence that can be disputed |
+| Chilled pork | It never lost its cold, but arrived 12 days late | A claim for delay |
+
+- The **red** line is the recorder that travelled with the cargo. The **blue** line is the air returning to the container unit. The shaded band is the allowed range.
+- The bar above the chart shows who held the cargo at each stage.
+- Each numbered argument points to its evidence. Select it to zoom in.
+- **Read the evidence as** switches between the exporter's side (what to collect) and the carrier's side (what they will say).
+- **Replay the trip** shows what the app would have reported on each day. Its messages are simulated.
+
+![The same screen, read as the carrier](images/carrier-side.png)
+
+## Analyze your own container
+
+**Files.** The recorder's file is required and the container's log is optional.
+
+- CSV, TSV or text in UTF-8, or an Excel workbook (`.xlsx`). Up to 2 MB.
+- One column with the date and time together, and one with the temperature in °C or °F. The app guesses the columns and you can correct them.
+- In text files, dates must be written year-month-day, such as `2026-12-15 08:30`. A date like `03/04/2026` is refused, because reading it wrong could blame the wrong party. Excel date cells are read directly.
+- In Excel, the app uses the first table it finds and skips a summary above it.
+
+**Trip.** Product, ports, and four dates: loading, handover to the carrier, departure and delivery. Choose the time zone they are written in.
+
+**What the carrier promised.** The booked departure, the agreed delivery and the longest transit in the contract. Leave blank what was never agreed.
+
+**References and documents.** Optional. The app never uploads a document: it keeps only its fingerprint, its number and its date.
+
+**Allowed temperature.** The set point and tolerance of your contract. When you choose a product, the app shows its published range as a reference. From −10 °C down, the cargo counts as frozen and only warming is a failure.
+
+## Write the notice
+
+![The notice to the carrier, ready to complete](images/notice.png)
+
+The app chooses damage, delay or both, and fills in the shipment and the facts found in your files. You add the carrier, who signs and a description of the damage. Then copy it, or print it or save it as PDF. The app does not send it.
+
+Article 1027 speaks of a notice given by the **consignee**, usually the buyer. Ask them to sign it, or sign on their behalf with their authorization. Have a lawyer review the text.
+
+## Estimate the claim
+
+Enter what the cargo should have sold for, what it sold for, and the figures that set the legal limit. The limit uses the SDR, the unit of account of the International Monetary Fund: type its current value in your currency. Nothing you enter here is saved.
+
+## Seal and share
+
+1. Sign in or create an account, then choose **Save and seal**. The database stores the files, computes their SHA-256 fingerprints and sets the date.
+2. A sealed case can be opened again or deleted, never edited. An account holds up to 20.
+3. **Create a link** lets someone without an account see the evidence. It lasts 90 days and you can disable it before then.
+
+The shared page shows the files, dates, references and document details, including the contract number. It leaves out your email, your weak points and the amounts, but anyone with the files can analyze them. The person who opens it can also check that a file they received separately is identical to the sealed one.

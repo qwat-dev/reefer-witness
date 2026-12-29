@@ -6,6 +6,8 @@ import { feedOf } from './feed.ts';
 import { eventText, LivePanel, Seal } from './Live.tsx';
 import type { OwnTexts } from './ownText.ts';
 import { Identity, PapersReport } from './PapersView.tsx';
+import { Amount, Notice } from './Claim.tsx';
+import { claimTexts } from './claimText.ts';
 import { cargoName } from './products.ts';
 import { nearest, Strip } from './Strip.tsx';
 import type { Domain, LiveView } from './Strip.tsx';
@@ -113,12 +115,14 @@ interface Props {
   t: Texts;
   o: OwnTexts;
   f: Formatters;
+  /** Opened from a link: shows the evidence, not the exporter's own assessment. */
+  shared?: { title: string; intro: string };
   /** Takes the place of the simulated seal in a person's own case. */
   children?: ReactNode;
 }
 
 /** The analysis of one shipment. Give it a new key per shipment so that zoom and replay start over. */
-export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children }: Props) {
+export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, children }: Props) {
   const codes = shipment.analysis.findings.map((x) => x.code);
   const [selected, setSelected] = useState<number | null>(null);
   const [zoom, setZoom] = useState<Domain | null>(null);
@@ -142,7 +146,7 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children
     };
   }, [feed, now]);
 
-  const pins = analysis.findings.map((finding, i) => ({ finding, number: i + 1, label: wording(finding, side, t, f).title }));
+  const pins = shared ? [] : analysis.findings.map((finding, i) => ({ finding, number: i + 1, label: wording(finding, side, t, f).title }));
   const against = pins.filter((p) => p.finding.side === 'against');
   const supports = pins.filter((p) => p.finding.side === 'supports');
   const verdict = verdictOf(analysis);
@@ -212,7 +216,8 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children
         <div aria-live="polite">
           {now === null ? (
             <>
-              <h1>{headline}</h1>
+              <h1>{shared?.title ?? headline}</h1>
+              {shared && <p>{shared.intro}</p>}
               <p>{t.route} {main ? t.facts(f.hours(main.minutes), f.temp(main.peakC)) : verdict === 'late' ? t.lateFacts(lateBy) : t.noFacts}</p>
             </>
           ) : (
@@ -222,7 +227,7 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children
             </>
           )}
         </div>
-        {now === null && <fieldset className="switch">
+        {now === null && !shared && <fieldset className="switch">
           <legend>{t.sideLabel}</legend>
           <div>
             {(['exporter', 'carrier'] as const).map((s) => (
@@ -236,11 +241,11 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children
       </div>
 
       <section className="chart" ref={chart} aria-label={t.strip}>
-        <Identity papers={shipment.papers} cargo={cargoName(shipment.cargo, f.lang)} route={shipment.route} codes={codes} sample={sample} o={o} />
+        <Identity papers={shipment.papers} cargo={cargoName(shipment.cargo, f.lang)} route={shipment.route} codes={codes} sample={sample} shared={!!shared} o={o} />
         <div className="chart-head">
           <span className="key cargo-key">{t.cargo}</span>
           {input.container.length > 0 && <span className="key container-key">{t.container}</span>}
-          <span className="key allowed-key">{t.allowed}</span>
+          <span className="key allowed-key">{t.allowed}: {f.range(input.thresholds.frozen ? null : input.thresholds.setpointC - input.thresholds.toleranceC, input.thresholds.setpointC + input.thresholds.toleranceC)}</span>
           <button type="button" className="whole" disabled={!zoom || now !== null} onClick={() => show(null, null)}>{t.wholeTrip}</button>
         </div>
         {feed && <div className="replay">
@@ -266,7 +271,7 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children
           )}
         </div>}
         <Strip live={live} shipment={shipment} domain={domain} pins={now === null ? pins : []} selected={selected} onSelect={open} t={t} f={f} />
-        <p className="chart-note">{t.ignored(f.hours(input.thresholds.minExcursionMin))} {t.utc}.</p>
+        <p className="chart-note">{sample && `${t.source[input.thresholds.frozen ? 'frozen' : 'chilled']}. `}{t.ignored(f.hours(input.thresholds.minExcursionMin))} {t.utc}.</p>
       </section>
 
       {now !== null && feed ? (
@@ -275,7 +280,7 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children
         <>
       <div className="columns">
         <div className="reading">
-          {side === 'exporter' && (against.length === 0 || verdict === 'late') ? sections.reverse() : sections}
+          {shared ? null : side === 'exporter' && (against.length === 0 || verdict === 'late') ? sections.reverse() : sections}
           <section>
             <h2>{t.deadlines}</h2>
             <dl>
@@ -290,7 +295,8 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children
 </>
 )}
             </dl>
-            <p className="help">{t.deadlineNote(f.day(shipment.delivery))}{delivery && ` ${t.delayNote}`}</p>
+            <p className="help">{t.deadlineNote(f.day(Date.parse(shipment.deliveryDay)))}{delivery && ` ${t.delayNote}`}</p>
+            {side === 'exporter' && !shared && <a className="outline to-notice" href="#notice">{claimTexts[f.lang].noticeLink}</a>}
           </section>
         </div>
         <aside>
@@ -317,7 +323,13 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children
           </section>
         </aside>
       </div>
-      <PapersReport papers={shipment.papers} codes={codes} problems={shipment.paperProblems} o={o} f={f} />
+      <PapersReport papers={shipment.papers} product={shipment.cargo.product} codes={codes} problems={shipment.paperProblems} shared={!!shared} o={o} f={f} />
+      {side === 'exporter' && !shared && (
+        <>
+          <Notice shipment={shipment} f={f} />
+          <Amount shipment={shipment} f={f} />
+        </>
+      )}
       {feed ? <Seal feed={feed} t={t} f={f} /> : children}
       <details className="table">
         <summary>{t.readings}</summary>

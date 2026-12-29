@@ -37,8 +37,8 @@
     }
   ],
   "thresholds": {
-    "setpointC": 0,
-    "toleranceC": 1,
+    "setpointC": 0.55,
+    "toleranceC": 0.55,
     "minExcursionMin": 120,
     "maxGapMin": 90
   },

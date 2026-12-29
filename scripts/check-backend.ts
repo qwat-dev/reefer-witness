@@ -41,7 +41,25 @@ try {
     assert.ok((await a.from('saved_cases').insert({ ...row, ...forged })).error, `the client cannot set ${Object.keys(forged)[0]}`);
   }
   assert.ok((await a.from('saved_cases').insert({ ...row, name: '  ' })).error, 'a blank name is refused');
-  console.log('OK: accounts, privacy and sealing work');
+
+  // The link: only the owner creates it, anyone with it reads that case, and deleting it closes the door.
+  const visitor = createClientFromEnv();
+  const open = async (token: string) => (await visitor.rpc('shared_case', { share_token: token })) as unknown as { data: Record<string, unknown>[] | null; error: unknown };
+  assert.ok((await b.from('case_shares').insert({ case_id: id! })).error, 'another user cannot share it');
+  assert.ok((await a.from('case_shares').insert({ case_id: id!, expires_at: '2099-01-01T00:00:00Z' })).error, 'the owner cannot choose the expiry');
+  const share = await a.from('case_shares').insert({ case_id: id! }).select('id, token').single();
+  assert.equal(share.error, null, share.error?.message);
+  const link = share.data as unknown as { id: string; token: string };
+  assert.ok((await visitor.from('case_shares').select('token')).error, 'a visitor cannot list links');
+  assert.equal((await b.from('case_shares').select('token')).data?.length, 0, 'another user cannot list links');
+  const [seen] = (await open(link.token)).data ?? [];
+  assert.equal(seen?.cargo_csv, cargo, 'the link opens the sealed file');
+  assert.ok(!('owner_id' in seen!) && !('id' in seen!), 'the link does not say who owns the case');
+  assert.equal((await open(crypto.randomUUID())).data?.length, 0, 'another token opens nothing');
+  assert.equal((await b.from('case_shares').delete().eq('id', link.id).select('id')).data?.length, 0, 'another user cannot disable it');
+  await a.from('case_shares').delete().eq('id', link.id);
+  assert.equal((await open(link.token)).data?.length, 0, 'a disabled link opens nothing');
+  console.log('OK: accounts, privacy, sealing and links work');
 } finally {
   await a.from('saved_cases').delete().eq('id', id!);
 }

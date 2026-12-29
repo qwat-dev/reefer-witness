@@ -55,6 +55,25 @@ export const OTHER = 'other';
 
 export const productOf = (id: string): Product | null => (Object.hasOwn(PRODUCTS, id) ? PRODUCTS[id as ProductId] : null);
 
+/** The published range as limits for the engine. */
+export function limitsOf(id: ProductId): { setpointC: number; toleranceC: number; frozen?: boolean } {
+  const { low, high } = PRODUCTS[id];
+  if (low === null) return { setpointC: high, toleranceC: 0, frozen: true };
+  const round = (n: number) => Math.round(n * 1000) / 1000;
+  return { setpointC: round((low + high) / 2), toleranceC: round((high - low) / 2) };
+}
+
+/** Where the plants' and animals' official certificate comes from. */
+export type Certificate = 'plant' | 'animal' | 'sea' | 'any';
+export function certificateOf(id: string): Certificate {
+  if (id === 'frozenMeat') return 'animal';
+  if (id === 'frozenSalmon' || id === 'frozenSeafood') return 'sea';
+  const group = productOf(id)?.group;
+  if (group === 'fruit' || group === 'vegetables') return 'plant';
+  if (group === 'meat' || group === 'dairy') return 'animal';
+  return group === 'seafood' ? 'sea' : 'any';
+}
+
 /** What the shipment carries: one from the list, or the person's own words. */
 export interface Cargo {
   product: string;

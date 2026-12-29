@@ -121,3 +121,41 @@ export async function deleteCase(id: string): Promise<void> {
   const { error } = await (await backend()).from('saved_cases').delete().eq('id', id);
   check(error);
 }
+
+export interface Share {
+  id: string;
+  token: string;
+  expires_at: string;
+}
+export type SharedCase = Omit<SavedCaseFiles, 'id'> & { expires_at: string };
+
+const SHARE = 'id, token, expires_at';
+
+export async function shareOf(caseId: string): Promise<Share | null> {
+  const { data, error } = await (await backend()).from('case_shares').select(SHARE).eq('case_id', caseId);
+  check(error);
+  const share = ((data ?? []) as unknown as Share[])[0] ?? null;
+  if (!share || Date.parse(share.expires_at) > Date.now()) return share;
+  // An expired link makes room for a new one.
+  await revokeShare(share.id);
+  return null;
+}
+
+/** The database chooses the token and the expiry. */
+export async function createShare(caseId: string): Promise<Share> {
+  const { data, error } = await (await backend()).from('case_shares').insert({ case_id: caseId }).select(SHARE).single();
+  check(error);
+  return data as unknown as Share;
+}
+
+export async function revokeShare(id: string): Promise<void> {
+  const { error } = await (await backend()).from('case_shares').delete().eq('id', id);
+  check(error);
+}
+
+/** Null when the link has expired or was disabled. Needs no account. */
+export async function openShared(token: string): Promise<SharedCase | null> {
+  const { data, error } = await (await backend()).rpc('shared_case', { share_token: token });
+  check(error);
+  return ((data ?? []) as unknown as SharedCase[])[0] ?? null;
+}

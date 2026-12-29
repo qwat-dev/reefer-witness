@@ -2,7 +2,7 @@ import type { CsvError } from '../engine/index.ts';
 import type { BackendProblem } from './backend.ts';
 import type { DateField, FileField, OwnProblem } from './own.ts';
 import type { DocumentKind, PaperProblem, Reference } from './papers.ts';
-import type { Group } from './products.ts';
+import type { Certificate, Group } from './products.ts';
 import type { DemoCase } from './cases.ts';
 import { tripTexts } from './text.ts';
 import type { Lang, Texts } from './text.ts';
@@ -42,6 +42,7 @@ export interface OwnTexts {
   otherProduct: string;
   productName: string;
   groups: Record<Group, string>;
+  certificate: Record<Certificate, string>;
   published: (name: string, range: string, varies: boolean, frozen: boolean) => string;
   sampleContainer: string;
   noContainer: string;
@@ -123,7 +124,7 @@ const en: OwnTexts = {
   intro: 'Add the recorder’s file and the dates of the trip. The analysis runs in this browser, and nothing is uploaded unless you save the case.',
   sample: 'Fill in with a sample',
   files: 'Files',
-  file: { cargo: 'Cargo recorder (CSV)', container: 'Container log (CSV, optional)' },
+  file: { cargo: 'Cargo recorder (CSV or Excel)', container: 'Container log (CSV or Excel, optional)' },
   fileHelp: { cargo: 'The recorder that travelled with the cargo.', container: 'The download from the container unit. Ask the carrier for it.' },
   noFile: 'Choose a file',
   remove: 'Remove file',
@@ -145,6 +146,8 @@ const en: OwnTexts = {
   reference: { contract: 'Service contract', booking: 'Booking number', billOfLading: 'Bill of lading number', container: 'Container number', seal: 'Seal number', vessel: 'Vessel', voyage: 'Voyage' },
   document: {
     bookingConfirmation: { name: 'Booking confirmation', proves: 'Proves the departure and arrival dates you were given.' },
+    loadingRecord: { name: 'Temperature record at loading', proves: 'Shows that the product was at its temperature when it left your hands. It includes the cooling or freezing before that.' },
+    sanitary: { name: 'Official export certificate', proves: 'Shows that the authority certified the product for the country of destination. It does not prove its temperature.' },
     dus: { name: 'DUS (Chilean export declaration)', proves: 'Shows customs had accepted your cargo for export. It does not prove when the ship left.' },
     billOfLading: { name: 'Bill of lading with on-board date', proves: 'The document that certifies loading on the ship, according to Chilean Customs.' },
     delayNotice: { name: 'Delay or rollover notice', proves: 'The carrier’s own words about the change and its cause.' },
@@ -160,6 +163,12 @@ const en: OwnTexts = {
   otherProduct: 'Another product',
   productName: 'Name of the product',
   groups: { fruit: 'Fresh fruit', vegetables: 'Fresh vegetables', meat: 'Chilled meat', seafood: 'Fresh fish and seafood', dairy: 'Dairy', frozen: 'Frozen food' },
+  certificate: {
+    plant: 'Phytosanitary certificate. In Chile, the SAG issues it for plant products.',
+    animal: 'Export animal health certificate. In Chile, the SAG issues it for meat and dairy.',
+    sea: 'Official health certificate for fish and seafood. In Chile, Sernapesca issues it.',
+    any: 'In Chile, the SAG issues it for plant and animal products, and Sernapesca for fish and seafood.',
+  },
   published: (n, r, varies, frozen) => `${n}: published reference ${r} (${frozen ? 'Codex Alimentarius, CAC/RCP 8-1976' : 'USDA Handbook 669'})${varies ? ', depending on the variety and origin' : ''}.`,
   sampleContainer: 'Sample container',
   noContainer: 'No container number',
@@ -188,7 +197,7 @@ const en: OwnTexts = {
   analyze: 'Analyze',
   edit: 'Edit the data',
   tooBig: (n) => `“${n}” is larger than 2 MB. Export it with fewer readings.`,
-  notText: (n) => `“${n}” is not a UTF-8 text file. Export it again as “CSV UTF-8”.`,
+  notText: (n) => `“${n}” is not a UTF-8 text file or an Excel workbook (.xlsx) with a table of readings. Export it again as “CSV UTF-8”.`,
   chooseCargo: 'Choose the cargo recorder file.',
   problem: (p) => {
     switch (p.code) {
@@ -267,7 +276,7 @@ const es: OwnTexts = {
   intro: 'Agrega el archivo del sensor y las fechas del viaje. El análisis se hace en este navegador y nada se sube, a menos que guardes el caso.',
   sample: 'Llenar con un ejemplo',
   files: 'Archivos',
-  file: { cargo: 'Sensor de la carga (CSV)', container: 'Registro del contenedor (CSV, opcional)' },
+  file: { cargo: 'Sensor de la carga (CSV o Excel)', container: 'Registro del contenedor (CSV o Excel, opcional)' },
   fileHelp: { cargo: 'El sensor que viajó con la carga.', container: 'La descarga del equipo del contenedor. Pídesela a la naviera.' },
   noFile: 'Elegir un archivo',
   remove: 'Quitar archivo',
@@ -289,6 +298,8 @@ const es: OwnTexts = {
   reference: { contract: 'Contrato de servicio', booking: 'Número de reserva (booking)', billOfLading: 'Número de B/L', container: 'Número de contenedor', seal: 'Número de sello', vessel: 'Nave', voyage: 'Viaje' },
   document: {
     bookingConfirmation: { name: 'Confirmación de reserva (booking)', proves: 'Prueba las fechas de zarpe y llegada que te dieron.' },
+    loadingRecord: { name: 'Registro de temperatura al cargar', proves: 'Muestra que el producto estaba a su temperatura cuando salió de tus manos. Incluye el enfriado o congelado previo.' },
+    sanitary: { name: 'Certificado oficial de exportación', proves: 'Muestra que la autoridad certificó el producto para el país de destino. No prueba su temperatura.' },
     dus: { name: 'DUS (Documento Único de Salida)', proves: 'Muestra que Aduanas había aceptado tu carga para exportar. No prueba cuándo zarpó el barco.' },
     billOfLading: { name: 'Conocimiento de embarque (B/L) con fecha a bordo', proves: 'Es el documento que certifica el embarque, según la norma de Aduanas.' },
     delayNotice: { name: 'Aviso de atraso o cambio de nave', proves: 'Lo que la propia naviera dijo sobre el cambio y su causa.' },
@@ -304,6 +315,12 @@ const es: OwnTexts = {
   otherProduct: 'Otro producto',
   productName: 'Nombre del producto',
   groups: { fruit: 'Fruta fresca', vegetables: 'Verduras frescas', meat: 'Carne refrigerada', seafood: 'Pescados y mariscos frescos', dairy: 'Lácteos', frozen: 'Congelados' },
+  certificate: {
+    plant: 'Certificado fitosanitario. En Chile lo emite el SAG para productos vegetales.',
+    animal: 'Certificado zoosanitario de exportación. En Chile lo emite el SAG para carnes y lácteos.',
+    sea: 'Certificado sanitario oficial de productos pesqueros. En Chile lo emite Sernapesca.',
+    any: 'En Chile lo emite el SAG para productos vegetales y pecuarios, y Sernapesca para los pesqueros.',
+  },
   published: (n, r, varies, frozen) => `${n}: referencia publicada ${r} (${frozen ? 'Codex Alimentarius, CAC/RCP 8-1976' : 'USDA, manual 669'})${varies ? ', según variedad y origen' : ''}.`,
   sampleContainer: 'Contenedor de ejemplo',
   noContainer: 'Sin número de contenedor',
@@ -332,7 +349,7 @@ const es: OwnTexts = {
   analyze: 'Analizar',
   edit: 'Editar los datos',
   tooBig: (n) => `«${n}» pesa más de 2 MB. Expórtalo con menos lecturas.`,
-  notText: (n) => `«${n}» no es un archivo de texto UTF-8. Expórtalo de nuevo como «CSV UTF-8».`,
+  notText: (n) => `«${n}» no es un archivo de texto UTF-8 ni un libro de Excel (.xlsx) con una tabla de lecturas. Expórtalo de nuevo como «CSV UTF-8».`,
   chooseCargo: 'Elige el archivo del sensor de la carga.',
   problem: (p) => {
     switch (p.code) {
