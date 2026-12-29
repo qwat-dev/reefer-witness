@@ -121,6 +121,13 @@ The Amplify part was built with Claude Code and the `aws-amplify` skill from the
 
 `npm run check` runs the type checker, the tests and the production build. Amplify runs it before publishing, so a failing test stops a deployment. GitHub Actions repeats it on every push and confirms that the sample cases match their generator.
 
+Some things need a browser and an account, so they are checked by hand on the published site. On 2026-12-29 these worked:
+
+- The link to the IMF opens its table, and the estimate gives the expected limit with that day's SDR value.
+- A signed-in person fills in the example, analyzes it, seals it and creates a link.
+- On the shared page, the sealed fingerprint matches; with one character changed it does not, and a text that is not a fingerprint is explained.
+- Once the link is disabled, the shared page no longer opens.
+
 The `main` branch is protected: it cannot be deleted or rewritten, and it only accepts commits that already passed the checks and the code analysis on another branch.
 
 Every three days, `.github/workflows/live.yml` confirms that the live app and its database answer. Amplify's free plan pauses a backend after seven days without use, and this check prevents that.
