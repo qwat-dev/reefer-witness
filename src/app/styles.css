@@ -456,7 +456,7 @@ a.outline, a.link { color: inherit; }
 .hero .help { margin-top: 14px; }
 .formats { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 0.86rem; color: var(--muted); }
 .home .voyage { margin-top: clamp(36px, 4.5vw, 64px); }
-.scene { position: relative; margin-top: 22px; height: 330px; overflow: hidden; background: var(--panel); border-radius: 3px; }
+.scene { position: relative; margin-top: 18px; height: 222px; overflow: hidden; background: var(--panel); border-radius: 3px; }
 .scene svg { display: block; }
 .scene .far { fill: var(--rule); }
 .scene .snow { fill: var(--panel); }
@@ -484,7 +484,8 @@ a.outline, a.link { color: inherit; }
 .helm button { flex: none; min-width: 9.5em; text-align: center; }
 .helm input { flex: 1; min-width: 0; height: 32px; accent-color: var(--ink); cursor: pointer; }
 .scene .range-name { fill: var(--ink); font-size: 12.5px; }
-.home .voyage .voyage-state { max-width: none; min-height: 1.5em; margin: 10px 0 4px; }
+.home .voyage p { max-width: none; }
+.home .voyage .voyage-state { min-height: 1.5em; margin: 10px 0 4px; }
 @media (max-width: 700px) { .home .voyage .voyage-state { min-height: 4.5em; } }
 .home .proof { margin-top: clamp(36px, 4.5vw, 64px); padding: clamp(18px, 2.2vw, 34px); background: var(--panel); border-radius: 3px; transition: background-color 0.45s; }
 .proof-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px 40px; margin-bottom: 26px; }

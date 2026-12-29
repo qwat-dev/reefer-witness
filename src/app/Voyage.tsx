@@ -10,8 +10,8 @@ const DAY = 86_400_000;
 const CROSSING_MS = 15_000;
 /** The ship slows down while the cargo is out of range, or that stretch would last one second. */
 const SLOW = 0.3;
-const HEIGHT = 330;
-const WATER = 188;
+const HEIGHT = 222;
+const WATER = 138;
 const STEPS = 1000;
 /** Colours of the containers on deck, by column from the stern. The tall gap is where ours travels. */
 const STACKS = ['bcba', 'abca', 'cabc', 'bac', 'acbb', 'cbab', 'bca'];
@@ -79,11 +79,11 @@ export function Voyage({ id, f, Go }: { id: string; f: Formatters; Go: GoTo }) {
   }, [playing, hot]);
   useEffect(() => { if (at >= 1) setPlaying(false); }, [at]);
 
-  const scale = width < 640 ? 0.5 : 1;
+  const scale = width < 640 ? 0.5 : 0.68;
   const from = 208 * scale;
   const to = width - 208 * scale;
   const x = (p: number) => from + p * (to - from);
-  const y = (c: number) => HEIGHT - 26 - (c - degrees.setpointC) * 15;
+  const y = (c: number) => HEIGHT - 17 - (c - degrees.setpointC) * 9.5;
   const line = useMemo(() => cargo.map((r, i) => `${i ? 'L' : 'M'}${x(r.at).toFixed(1)} ${y(r.c).toFixed(1)}`).join(''), [cargo, width]);
   const top = y(degrees.setpointC + degrees.toleranceC);
   const isHot = at >= hot[0] && at <= hot[1];
