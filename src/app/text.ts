@@ -138,7 +138,7 @@ const en: Texts = {
   utc: 'Times in UTC',
   against: { exporter: 'Points to resolve', carrier: 'Technical observations' },
   supports: { exporter: 'What supports the claim', carrier: 'What the records establish' },
-  nothingAgainst: 'These records contain no contradiction or missing data.',
+  nothingAgainst: 'Nothing to resolve: the records agree and no readings are missing.',
   nothingSupports: 'Nothing in the container’s log backs this claim.',
   weight: { high: 'Serious', medium: 'Moderate', low: 'Minor' },
   findings: {
@@ -298,7 +298,7 @@ const es: Texts = {
   utc: 'Horas en UTC',
   against: { exporter: 'Puntos por resolver', carrier: 'Observaciones técnicas' },
   supports: { exporter: 'Lo que respalda el reclamo', carrier: 'Lo que acreditan los registros' },
-  nothingAgainst: 'Estos registros no tienen contradicciones ni datos faltantes.',
+  nothingAgainst: 'Nada por resolver: los registros no se contradicen ni les faltan lecturas.',
   nothingSupports: 'Nada en el registro del contenedor respalda este reclamo.',
   weight: { high: 'Grave', medium: 'Moderado', low: 'Menor' },
   findings: {
