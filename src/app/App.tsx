@@ -76,7 +76,7 @@ export function App() {
 
       {shipment && (
         <main>
-          <ShipmentView key={shipment.id} shipment={shipment} sample side={side} onSide={onSide} t={t} f={f} />
+          <ShipmentView key={shipment.id} shipment={shipment} sample side={side} onSide={onSide} t={t} o={ownTexts[lang]} f={f} />
           <footer>{t.footer}</footer>
         </main>
       )}

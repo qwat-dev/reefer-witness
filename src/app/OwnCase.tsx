@@ -10,9 +10,9 @@ import { buildOwnCase, decodeFile, guessColumns, MAX_FILE_BYTES, OwnCaseError } 
 import type { Columns, DateField, FileField, OwnDetails } from './own.ts';
 import { neutralTexts, ownTexts } from './ownText.ts';
 import type { OwnTexts } from './ownText.ts';
-import { noPapers, paperProblems } from './papers.ts';
+import { noPapers } from './papers.ts';
 import type { Papers } from './papers.ts';
-import { PapersForm, PapersReport } from './PapersView.tsx';
+import { PapersForm } from './PapersView.tsx';
 import { ShipmentView } from './ShipmentView.tsx';
 import { formatters, texts } from './text.ts';
 import type { Lang, Side } from './text.ts';
@@ -246,8 +246,7 @@ export function OwnCase({ lang, side, onSide, active }: { lang: Lang; side: Side
     return (
       <div ref={top}>
         <button type="button" className="outline back" onClick={() => setResult(null)}>{o.edit}</button>
-        <ShipmentView key={`${result.shipment.delivery}${saved?.id ?? ''}`} shipment={result.shipment} sample={false} side={side} onSide={onSide} t={t} f={f}>
-          <PapersReport papers={result.details.papers} codes={result.shipment.analysis.findings.map((x) => x.code)} problems={paperProblems(result.details.papers, result.details)} o={o} f={f} />
+        <ShipmentView key={`${result.shipment.delivery}${saved?.id ?? ''}`} shipment={result.shipment} sample={false} side={side} onSide={onSide} t={t} o={o} f={f}>
           {hasBackend && (
             <section className="seal">
               <div>

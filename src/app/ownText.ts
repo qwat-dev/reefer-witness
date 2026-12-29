@@ -31,6 +31,12 @@ export interface OwnTexts {
   papersHelp: string;
   reference: Record<Reference, string>;
   document: Record<DocumentKind, { name: string; proves: string }>;
+  route: string;
+  vesselVoyage: string;
+  short: Record<'container' | 'booking' | 'billOfLading' | 'seal', string>;
+  sampleContainer: string;
+  noContainer: string;
+  documentCount: (have: number, needed: number) => string;
   docNumber: string;
   docDate: string;
   docFile: string;
@@ -137,6 +143,12 @@ const en: OwnTexts = {
     maintenance: { name: 'Container inspection, alarms and repairs', proves: 'Shows whether the unit was fit before the trip and what the crew did. Article 1028 gives the consignee access to electronic records about the cargo.' },
     survey: { name: 'Joint inspection at delivery', proves: 'Records the damage with both sides present. With it, no separate damage notice is needed (article 1027).' },
   },
+  route: 'Route',
+  vesselVoyage: 'Vessel / voyage',
+  short: { container: 'Container', booking: 'Booking', billOfLading: 'B/L', seal: 'Seal' },
+  sampleContainer: 'Sample container',
+  noContainer: 'No container number',
+  documentCount: (h, n) => `${h} of ${n} ${n === 1 ? 'document' : 'documents'}`,
   docNumber: 'Number',
   docDate: 'Date on the document',
   docFile: 'File',
@@ -269,6 +281,12 @@ const es: OwnTexts = {
     maintenance: { name: 'Inspección, alarmas y reparaciones del contenedor', proves: 'Muestra si el equipo estaba apto antes del viaje y qué hizo la tripulación. El artículo 1028 da al consignatario acceso a los registros electrónicos sobre la carga.' },
     survey: { name: 'Inspección conjunta en la entrega', proves: 'Deja constancia del daño con ambas partes presentes. Con ella no hace falta otro aviso de daño (artículo 1027).' },
   },
+  route: 'Ruta',
+  vesselVoyage: 'Nave / viaje',
+  short: { container: 'Contenedor', booking: 'Booking', billOfLading: 'B/L', seal: 'Sello' },
+  sampleContainer: 'Contenedor de ejemplo',
+  noContainer: 'Sin número de contenedor',
+  documentCount: (h, n) => `${h} de ${n} ${n === 1 ? 'documento' : 'documentos'}`,
   docNumber: 'Número',
   docDate: 'Fecha del documento',
   docFile: 'Archivo',

@@ -75,6 +75,33 @@ export function PapersForm({ papers, onChange, o }: { papers: Papers; onChange: 
   );
 }
 
+/** Says which container the chart belongs to, and how complete its papers are. */
+export function Identity({ papers, route, codes, sample, o }: {
+  papers: Papers; route: { from: string; to: string }; codes: FindingCode[]; sample: boolean; o: OwnTexts;
+}) {
+  const { container, vessel, voyage, ...rest } = papers.references;
+  const needed = neededDocuments(codes);
+  const have = needed.filter((d) => papers.documents[d]).length;
+  const facts: [string, string][] = [
+    [o.route, [route.from, route.to].filter(Boolean).join(' – ')],
+    [o.vesselVoyage, [vessel, voyage].filter((s) => s.trim()).join(' / ')],
+    [o.short.booking, rest.booking],
+    [o.short.billOfLading, rest.billOfLading],
+    [o.short.seal, rest.seal],
+  ];
+  const known = facts.filter(([, value]) => value.trim() !== '');
+  return (
+    <div className="identity">
+      <div className="identity-main">
+        <p>{sample ? o.sampleContainer : o.short.container}</p>
+        <p className={container.trim() ? 'container-number' : 'container-number none'}>{container.trim().toUpperCase() || o.noContainer}</p>
+      </div>
+      {known.length > 0 && <dl>{known.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+      <a href="#documents" className="outline">{o.documentCount(have, needed.length)}</a>
+    </div>
+  );
+}
+
 export function PapersReport({ papers, codes, problems, o, f }: {
   papers: Papers; codes: FindingCode[]; problems: PaperProblem[]; o: OwnTexts; f: Formatters;
 }) {
@@ -82,7 +109,7 @@ export function PapersReport({ papers, codes, problems, o, f }: {
   const shown = DOCUMENTS.filter((d) => needed.includes(d) || papers.documents[d]);
   const references = REFERENCES.filter((r) => papers.references[r].trim() !== '');
   return (
-    <section className="seal papers-report">
+    <section className="seal papers-report" id="documents">
       <div>
         <h2>{o.toCollect}</h2>
         <p className="help">{o.toCollectHelp}</p>

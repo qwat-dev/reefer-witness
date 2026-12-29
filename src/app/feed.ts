@@ -15,10 +15,10 @@ export interface Feed {
 
 const cache = new Map<string, Feed>();
 
-export function feedOf({ id, input }: DemoCase): Feed {
+export function feedOf({ id, input, papers }: DemoCase): Feed {
   let feed = cache.get(id);
   if (!feed) {
-    const messages = simulateMessages(input);
+    const messages = simulateMessages(input, papers.references.container);
     feed = {
       messages,
       events: watchTrip(input, messages),

@@ -2,6 +2,7 @@
 import { analyze, chileNoticeDeadlines, csvHeaders, CsvError, parseCsv, parseTimestamp } from '../engine/index.ts';
 import type { CustodyLeg, Reading } from '../engine/index.ts';
 import type { DemoCase } from './cases.ts';
+import { paperProblems } from './papers.ts';
 import type { Papers } from './papers.ts';
 
 const DAY = 86_400_000;
@@ -153,6 +154,9 @@ export function buildOwnCase(details: OwnDetails, cargoCsv: string, containerCsv
     input,
     analysis: analyze(input),
     delivery: delivered,
+    route: { from: details.from, to: details.to },
+    papers: details.papers,
+    paperProblems: paperProblems(details.papers, details),
     deadlines: chileNoticeDeadlines(day, [...certainHolidays(year), ...certainHolidays(year + 1)]),
   };
 }

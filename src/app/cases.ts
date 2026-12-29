@@ -11,6 +11,8 @@ import cargo4 from '../../cases/04-late-arrival/cargo.csv?raw';
 import container4 from '../../cases/04-late-arrival/container.csv?raw';
 import meta4 from '../../cases/04-late-arrival/case.json';
 import { analyze, chileNoticeDeadlines, parseCsv } from '../engine/index.ts';
+import { noPapers } from './papers.ts';
+import type { DocumentKind, PaperProblem, Papers } from './papers.ts';
 import type { Analysis, CaseInput, Custodian, NoticeDeadlines } from '../engine/index.ts';
 
 /** Chilean holidays in the sample season. */
@@ -24,9 +26,24 @@ export interface DemoCase {
   analysis: Analysis;
   delivery: number;
   deadlines: NoticeDeadlines;
+  route: { from: string; to: string };
+  papers: Papers;
+  /** What does not add up between the papers and the dates. */
+  paperProblems: PaperProblem[];
 }
 
-function build(meta: Meta, cargoCsv: string, containerCsv: string): DemoCase {
+/** Invented. "DEMO" cannot be a real container prefix: its fourth letter would have to be U, J or Z. */
+function samplePapers(n: number, dates: Partial<Record<DocumentKind, string>>): Papers {
+  const papers = noPapers();
+  papers.references = { contract: 'DEMO-2026', booking: `DEMO-BK-0${n}`, billOfLading: `DEMO-BL-0${n}`, container: `DEMO000000${n}`, seal: `DEMO-SEAL-0${n}`, vessel: 'Demo Vessel', voyage: `00${n}W` };
+  const numbers: Partial<Record<DocumentKind, string>> = { bookingConfirmation: papers.references.booking, billOfLading: papers.references.billOfLading, dus: `DEMO-DUS-0${n}` };
+  for (const [kind, date] of Object.entries(dates) as [DocumentKind, string][]) {
+    papers.documents[kind] = { number: numbers[kind] ?? '', date, sha256: '', fileName: '' };
+  }
+  return papers;
+}
+
+function build(meta: Meta, cargoCsv: string, containerCsv: string, papers: Papers): DemoCase {
   const input: CaseInput = {
     cargo: parseCsv(cargoCsv, { timeColumn: 'timestamp', tempColumn: 'temperature_c', unit: 'C' }),
     container: parseCsv(containerCsv, { timeColumn: 'timestamp', tempColumn: 'return_air_c', unit: 'C' }),
@@ -40,6 +57,9 @@ function build(meta: Meta, cargoCsv: string, containerCsv: string): DemoCase {
     input,
     analysis: analyze(input),
     delivery,
+    route: { from: meta.from, to: meta.to },
+    papers,
+    paperProblems: [],
     deadlines: chileNoticeDeadlines(new Date(delivery).toISOString().slice(0, 10), HOLIDAYS),
   };
 }
@@ -48,8 +68,8 @@ function build(meta: Meta, cargoCsv: string, containerCsv: string): DemoCase {
 export const sampleFiles = { cargo: cargo1, container: container1, meta: meta1 };
 
 export const demoCases: DemoCase[] = [
-  build(meta1, cargo1, container1),
-  build(meta2, cargo2, container2),
-  build(meta3, cargo3, container3),
-  build(meta4, cargo4, container4),
+  build(meta1, cargo1, container1, samplePapers(1, { bookingConfirmation: '2026-11-10', dus: '2026-11-20', billOfLading: '2026-11-22' })),
+  build(meta2, cargo2, container2, samplePapers(2, { bookingConfirmation: '2026-11-10', dus: '2026-11-20', billOfLading: '2026-11-22' })),
+  build(meta3, cargo3, container3, samplePapers(3, { bookingConfirmation: '2026-11-10', dus: '2026-11-20', billOfLading: '2026-11-22', survey: '2026-12-15' })),
+  build(meta4, cargo4, container4, samplePapers(4, { bookingConfirmation: '2026-11-10', dus: '2026-11-20', billOfLading: '2026-11-22', arrivalNotice: '2026-12-27' })),
 ];

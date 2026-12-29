@@ -10,7 +10,7 @@ export function offlineWindow({ legs }: CaseInput): { from: number; to: number }
   return sea ? { from: sea.start + 8 * HOUR, to: sea.end - 10 * HOUR } : null;
 }
 
-export function simulateMessages(input: CaseInput): Message[] {
+export function simulateMessages(input: CaseInput, containerNumber = 'DEMO0000001'): Message[] {
   const offline = offlineWindow(input);
   const pallet = input.cargo.map(({ t, c }): Message => ({
     source: 'pallet',
@@ -28,7 +28,7 @@ export function simulateMessages(input: CaseInput): Message[] {
     .map(({ t, c }): Message => {
       const body: CarrierBody = {
         type: 'REEFER_MEASUREMENT',
-        containerNumber: 'DEMO0000001',
+        containerNumber,
         measuredAt: new Date(t).toISOString(),
         returnAirCelsius: c,
         setpointCelsius: input.thresholds.setpointC,

@@ -57,7 +57,7 @@ Every message is sealed with SHA-256 together with the one before it (`src/feeds
 
 It also compares what the carrier promised with what happened: the booked departure, the agreed delivery and the longest transit in the contract. A cooling failure during the extra days is tied to the delay.
 
-The paper trail gets the same treatment. The app lists the documents that back each claim, says what each one proves, and reports contradictions: a mistyped container number (ISO 6346 check digit), a bill of lading dated on another day, or a DUS (the Chilean export declaration) dated after the booked departure. Documents never leave the browser; only their SHA-256 fingerprint is kept.
+The chart always names its container, with the route, vessel, booking, bill of lading and seal. The paper trail gets the same treatment. The app lists the documents that back each claim, says what each one proves, and reports contradictions: a mistyped container number (ISO 6346 check digit), a bill of lading dated on another day, or a DUS (the Chilean export declaration) dated after the booked departure. Documents never leave the browser; only their SHA-256 fingerprint is kept.
 
 ## How it uses AWS Amplify
 

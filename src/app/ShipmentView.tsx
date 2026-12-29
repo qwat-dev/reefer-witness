@@ -4,6 +4,8 @@ import type { Finding } from '../engine/index.ts';
 import type { DemoCase } from './cases.ts';
 import { feedOf } from './feed.ts';
 import { eventText, LivePanel, Seal } from './Live.tsx';
+import type { OwnTexts } from './ownText.ts';
+import { Identity, PapersReport } from './PapersView.tsx';
 import { nearest, Strip } from './Strip.tsx';
 import type { Domain, LiveView } from './Strip.tsx';
 import type { Formatters, Side, Texts } from './text.ts';
@@ -108,13 +110,15 @@ interface Props {
   side: Side;
   onSide: (side: Side) => void;
   t: Texts;
+  o: OwnTexts;
   f: Formatters;
   /** Takes the place of the simulated seal in a person's own case. */
   children?: ReactNode;
 }
 
 /** The analysis of one shipment. Give it a new key per shipment so that zoom and replay start over. */
-export function ShipmentView({ shipment, sample, side, onSide, t, f, children }: Props) {
+export function ShipmentView({ shipment, sample, side, onSide, t, o, f, children }: Props) {
+  const codes = shipment.analysis.findings.map((x) => x.code);
   const [selected, setSelected] = useState<number | null>(null);
   const [zoom, setZoom] = useState<Domain | null>(null);
   const chart = useRef<HTMLElement>(null);
@@ -231,6 +235,7 @@ export function ShipmentView({ shipment, sample, side, onSide, t, f, children }:
       </div>
 
       <section className="chart" ref={chart} aria-label={t.strip}>
+        <Identity papers={shipment.papers} route={shipment.route} codes={codes} sample={sample} o={o} />
         <div className="chart-head">
           <span className="key cargo-key">{t.cargo}</span>
           {input.container.length > 0 && <span className="key container-key">{t.container}</span>}
@@ -311,6 +316,7 @@ export function ShipmentView({ shipment, sample, side, onSide, t, f, children }:
           </section>
         </aside>
       </div>
+      <PapersReport papers={shipment.papers} codes={codes} problems={shipment.paperProblems} o={o} f={f} />
       {feed ? <Seal feed={feed} t={t} f={f} /> : children}
       <details className="table">
         <summary>{t.readings}</summary>
