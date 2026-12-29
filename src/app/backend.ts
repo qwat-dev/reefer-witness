@@ -18,7 +18,7 @@ export interface SavedCaseFiles extends SavedCase {
   container_sha256: string | null;
 }
 
-export type BackendProblem = 'OFFLINE' | 'CREDENTIALS' | 'EMAIL_TAKEN' | 'EMAIL_INVALID' | 'PASSWORD_SHORT' | 'TOO_MANY' | 'FULL' | 'SIGNED_OUT' | 'UNKNOWN';
+export type BackendProblem = 'OFFLINE' | 'CREDENTIALS' | 'EMAIL_TAKEN' | 'EMAIL_INVALID' | 'PASSWORD_SHORT' | 'TOO_MANY' | 'FULL' | 'SIGNED_OUT' | 'LINK_EXPIRED' | 'UNKNOWN';
 export class BackendError extends Error {
   readonly problem: BackendProblem;
   constructor(problem: BackendProblem) {
@@ -50,6 +50,7 @@ function check(error: unknown): void {
   console.error('Backend:', status, code, message);
   if (/INVALID_EMAIL_OR_PASSWORD/.test(code)) throw new BackendError('CREDENTIALS');
   if (/USER_ALREADY_EXISTS/.test(code)) throw new BackendError('EMAIL_TAKEN');
+  if (/INVALID_TOKEN|TOKEN_EXPIRED/.test(code)) throw new BackendError('LINK_EXPIRED');
   if (/INVALID_EMAIL/.test(code)) throw new BackendError('EMAIL_INVALID');
   if (/PASSWORD_TOO_(SHORT|LONG)/.test(code)) throw new BackendError('PASSWORD_SHORT');
   if (message.includes('saved_cases_limit')) throw new BackendError('FULL');
@@ -76,6 +77,17 @@ export async function signUp(email: string, password: string): Promise<User | nu
   const { error } = await (await backend()).auth.signUp.email({ email, password, name: email.split('@')[0]! });
   check(error);
   return (await currentUser()) ?? signIn(email, password);
+}
+
+/** Answers the same whether or not the address has an account, so it cannot be used to find out. */
+export async function requestReset(email: string, returnTo: string): Promise<void> {
+  const { error } = await (await backend()).auth.requestPasswordReset({ email, redirectTo: returnTo });
+  check(error);
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  const { error } = await (await backend()).auth.resetPassword({ token, newPassword });
+  check(error);
 }
 
 export async function signOut(): Promise<void> {

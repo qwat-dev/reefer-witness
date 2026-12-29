@@ -1,19 +1,33 @@
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import { BackendError, deleteCase, listCases, signIn, signOut, signUp } from './backend.ts';
+import { BackendError, deleteCase, listCases, requestReset, resetPassword, signIn, signOut, signUp } from './backend.ts';
 import type { BackendProblem, SavedCase, User } from './backend.ts';
 import type { OwnTexts } from './ownText.ts';
 import type { Formatters } from './text.ts';
 
 const problemOf = (error: unknown): BackendProblem => (error instanceof BackendError ? error.problem : 'UNKNOWN');
 
+type Mode = 'create' | 'signIn' | 'forgot' | 'sent' | 'reset';
+
+/** From the emailed link. Read once, before the app rewrites the address without it. */
+const linkToken = new URLSearchParams(location.search).get('token');
+let linkUsed = false;
+
 function SignInForm({ o, onUser }: { o: OwnTexts; onUser: (user: User | null) => void }) {
-  const [creating, setCreating] = useState(true);
+  const [mode, setMode] = useState<Mode>(() => (linkToken !== null && !linkUsed ? 'reset' : 'create'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<BackendProblem | null>(null);
+  const [changed, setChanged] = useState(false);
   const id = useId();
+  const choosing = mode === 'create' || mode === 'reset';
+
+  function go(next: Mode) {
+    setMode(next);
+    setProblem(null);
+    setChanged(false);
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -21,30 +35,63 @@ function SignInForm({ o, onUser }: { o: OwnTexts; onUser: (user: User | null) =>
     setBusy(true);
     setProblem(null);
     try {
-      onUser(await (creating ? signUp : signIn)(email.trim(), password));
+      if (mode === 'forgot') {
+        await requestReset(email.trim(), `${location.origin}/?case=own&lang=${document.documentElement.lang}`);
+        go('sent');
+      } else if (mode === 'reset') {
+        await resetPassword(linkToken!, password);
+        linkUsed = true;
+        setPassword('');
+        go('signIn');
+        setChanged(true);
+      } else onUser(await (mode === 'create' ? signUp : signIn)(email.trim(), password));
     } catch (error) {
-      setProblem(problemOf(error));
+      const code = problemOf(error);
+      if (code === 'LINK_EXPIRED') {
+        linkUsed = true;
+        setMode('forgot');
+      }
+      setProblem(code);
     } finally {
       setBusy(false);
     }
   }
 
+  if (mode === 'sent') {
+    return (
+      <div className="account-form">
+        <p role="status">{o.linkSent}</p>
+        <button type="button" className="link" onClick={() => go('signIn')}>{o.backToSignIn}</button>
+      </div>
+    );
+  }
+
+  const action = { create: o.create, signIn: o.signIn, forgot: o.sendLink, reset: o.changePassword }[mode];
   return (
     <form className="account-form" onSubmit={submit}>
-      <div className="field">
-        <label htmlFor={`${id}e`}>{o.email}</label>
-        <input id={`${id}e`} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-      </div>
-      <div className="field">
-        <label htmlFor={`${id}p`}>{o.password}</label>
-        <input id={`${id}p`} type="password" autoComplete={creating ? 'new-password' : 'current-password'} required minLength={creating ? 8 : 1} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} />
-        {creating && <p className="help">{o.passwordHelp}</p>}
-      </div>
+      {changed && <p role="status">{o.passwordChanged}</p>}
+      {mode === 'reset' && <p>{o.newPasswordTitle}</p>}
+      {mode !== 'reset' && (
+        <div className="field">
+          <label htmlFor={`${id}e`}>{o.email}</label>
+          <input id={`${id}e`} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+      )}
+      {mode !== 'forgot' && (
+        <div className="field">
+          <label htmlFor={`${id}p`}>{mode === 'reset' ? o.newPassword : o.password}</label>
+          <input id={`${id}p`} type="password" autoFocus={mode === 'reset'} autoComplete={choosing ? 'new-password' : 'current-password'} required minLength={choosing ? 8 : 1} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} />
+          {choosing && <p className="help">{o.passwordHelp}</p>}
+        </div>
+      )}
       {problem && <p className="form-error" role="alert">{o.backend[problem]}</p>}
       <div className="actions">
-        <button className="solid" disabled={busy}>{busy ? o.working : creating ? o.create : o.signIn}</button>
-        <button type="button" className="link" onClick={() => { setCreating((v) => !v); setProblem(null); }}>{creating ? o.haveAccount : o.noAccount}</button>
+        <button className="solid" disabled={busy}>{busy ? o.working : action}</button>
+        {mode === 'create' && <button type="button" className="link" onClick={() => go('signIn')}>{o.haveAccount}</button>}
+        {mode === 'signIn' && <button type="button" className="link" onClick={() => go('create')}>{o.noAccount}</button>}
+        {mode === 'forgot' && <button type="button" className="link" onClick={() => go('signIn')}>{o.backToSignIn}</button>}
       </div>
+      {mode === 'signIn' && <button type="button" className="link" onClick={() => go('forgot')}>{o.forgot}</button>}
     </form>
   );
 }

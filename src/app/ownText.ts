@@ -71,6 +71,14 @@ export interface OwnTexts {
   haveAccount: string;
   noAccount: string;
   signOut: string;
+  forgot: string;
+  sendLink: string;
+  linkSent: string;
+  backToSignIn: string;
+  newPassword: string;
+  newPasswordTitle: string;
+  changePassword: string;
+  passwordChanged: string;
   signedInAs: (email: string) => string;
   checking: string;
   working: string;
@@ -184,6 +192,14 @@ const en: OwnTexts = {
   haveAccount: 'I already have an account',
   noAccount: 'I don’t have an account',
   signOut: 'Sign out',
+  forgot: 'I forgot my password',
+  sendLink: 'Send me a link',
+  linkSent: 'If that email has an account, a link is on its way. It works for one hour. Check your spam folder too.',
+  backToSignIn: 'Back to sign in',
+  newPassword: 'New password',
+  newPasswordTitle: 'Choose a new password',
+  changePassword: 'Change password',
+  passwordChanged: 'Your password has been changed. Sign in with the new one.',
   signedInAs: (e) => `Signed in as ${e}`,
   checking: 'Checking your session',
   working: 'One moment',
@@ -203,6 +219,7 @@ const en: OwnTexts = {
     TOO_MANY: 'Too many attempts. Wait a minute and try again.',
     FULL: 'You have reached 20 saved cases. Delete one to save another.',
     SIGNED_OUT: 'Your session has ended. Sign in again.',
+    LINK_EXPIRED: 'That link has expired or was already used. Ask for a new one.',
     UNKNOWN: 'Something failed on the server. Your data is still on this page, so you can try again.',
   },
 };
@@ -307,6 +324,14 @@ const es: OwnTexts = {
   haveAccount: 'Ya tengo una cuenta',
   noAccount: 'No tengo cuenta',
   signOut: 'Cerrar sesión',
+  forgot: 'Olvidé mi contraseña',
+  sendLink: 'Enviarme un enlace',
+  linkSent: 'Si ese correo tiene una cuenta, el enlace va en camino. Funciona durante una hora. Revisa también el correo no deseado.',
+  backToSignIn: 'Volver a iniciar sesión',
+  newPassword: 'Contraseña nueva',
+  newPasswordTitle: 'Elige una contraseña nueva',
+  changePassword: 'Cambiar contraseña',
+  passwordChanged: 'Tu contraseña cambió. Inicia sesión con la nueva.',
   signedInAs: (e) => `Sesión iniciada como ${e}`,
   checking: 'Comprobando tu sesión',
   working: 'Un momento',
@@ -326,6 +351,7 @@ const es: OwnTexts = {
     TOO_MANY: 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
     FULL: 'Llegaste a 20 casos guardados. Elimina uno para guardar otro.',
     SIGNED_OUT: 'Tu sesión terminó. Inicia sesión de nuevo.',
+    LINK_EXPIRED: 'Ese enlace venció o ya se usó. Pide uno nuevo.',
     UNKNOWN: 'Algo falló en el servidor. Tus datos siguen en esta página, así que puedes reintentar.',
   },
 };
