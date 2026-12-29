@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Finding, Reading } from '../engine/index.ts';
 import { demoCases } from './cases.ts';
 import type { DemoCase } from './cases.ts';
+import { feedOf } from './feed.ts';
+import { eventText, LivePanel, Seal } from './Live.tsx';
 import { Logo } from './Logo.tsx';
 import { linePath, Strip } from './Strip.tsx';
-import type { Domain } from './Strip.tsx';
+import type { Domain, LiveView } from './Strip.tsx';
 import { formatters, texts } from './text.ts';
 import type { Formatters, Lang, Side, Texts } from './text.ts';
 import { verdictOf } from './verdict.ts';
 
 const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 
 function initial() {
   const q = new URLSearchParams(location.search);
@@ -30,6 +33,51 @@ function around(c: DemoCase, start: number, end: number): Domain {
   const middle = (start + end) / 2;
   const left = Math.min(Math.max(middle - span / 2, from), to - span);
   return [left, left + span];
+}
+
+/** A whole trip replays in this many seconds. */
+const REPLAY_SECONDS = 26;
+
+function useReplay([start, end]: Domain) {
+  const [now, setNow] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    let last: number | null = null;
+    const step = (time: number) => {
+      // About 30 updates per second are enough for this chart.
+      if (last === null) last = time;
+      else if (time - last >= 32) {
+        const move = ((time - last) / 1000) * ((end - start) / REPLAY_SECONDS);
+        last = time;
+        setNow((t) => Math.min(end, (t ?? start) + move));
+      }
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, start, end]);
+  useEffect(() => {
+    if (now !== null && now >= end) setPlaying(false);
+  }, [now, end]);
+  return {
+    now,
+    playing,
+    play: () => {
+      setNow((t) => (t === null || t >= end ? start : t));
+      setPlaying(true);
+    },
+    pause: () => setPlaying(false),
+    seek: (t: number) => {
+      setPlaying(false);
+      setNow(t);
+    },
+    exit: () => {
+      setPlaying(false);
+      setNow(null);
+    },
+  };
 }
 
 function Spark({ readings, maxGapMin }: { readings: Reading[]; maxGapMin: number }) {
@@ -86,7 +134,22 @@ export function App() {
   const f = useMemo(() => formatters(lang), [lang]);
   const shipment = demoCases.find((c) => c.id === caseId)!;
   const { analysis, input, deadlines } = shipment;
-  const domain = zoom ?? wholeTrip(shipment);
+  const trip = wholeTrip(shipment);
+  const domain = zoom ?? trip;
+  const feed = feedOf(shipment);
+  const { now, playing, play, pause, seek, exit } = useReplay(trip);
+  const live = useMemo<LiveView | null>(() => {
+    if (now === null) return null;
+    const known = (source: 'carrier' | 'pallet') =>
+      feed.arrivals.filter((a) => a.source === source && a.at <= now).map((a) => a.reading).sort((a, b) => a.t - b.t);
+    const { offline } = feed;
+    return {
+      now,
+      cargo: known('pallet'),
+      container: known('carrier'),
+      storedFrom: offline && now >= offline.from && now < offline.to ? offline.from : null,
+    };
+  }, [feed, now]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -100,6 +163,11 @@ export function App() {
   const verdict = verdictOf(analysis);
   const lateBy = f.days((shipment.delivery - (input.plannedDelivery ?? shipment.delivery)) / 60_000);
   const main = [...analysis.cargoExcursions].sort((a, b) => b.degreeHours - a.degreeHours)[0];
+
+  const headline = t.headline[side][verdict](t.legWhere[analysis.mainLegId ?? ''] ?? '', lateBy);
+  const lastAlert = now === null ? undefined : feed.events.findLast((e) => e.alert && e.at <= now);
+  const days = Math.ceil((trip[1] - trip[0]) / DAY);
+  const leg = input.legs.find((l) => now !== null && now < l.end) ?? input.legs.at(-1)!;
 
   const totals = input.legs.map((leg) => ({
     leg,
@@ -174,6 +242,7 @@ export function App() {
               setView((v) => ({ ...v, caseId: c.id }));
               setZoom(null);
               setSelected(null);
+              exit();
             }}
           >
             <Spark readings={c.input.cargo} maxGapMin={c.input.thresholds.maxGapMin} />
@@ -185,10 +254,19 @@ export function App() {
       <main>
         <div className="verdict">
           <div aria-live="polite">
-            <h1>{t.headline[side][verdict](t.legWhere[analysis.mainLegId ?? ''] ?? '', lateBy)}</h1>
-            <p>{t.route} {main ? t.facts(f.hours(main.minutes), f.temp(main.peakC)) : verdict === 'late' ? t.lateFacts(lateBy) : t.noFacts}</p>
+            {now === null ? (
+              <>
+                <h1>{headline}</h1>
+                <p>{t.route} {main ? t.facts(f.hours(main.minutes), f.temp(main.peakC)) : verdict === 'late' ? t.lateFacts(lateBy) : t.noFacts}</p>
+              </>
+            ) : (
+              <>
+                <h1>{lastAlert ? eventText(lastAlert, t, f).title : t.quiet}</h1>
+                <p>{t.dayOf(f.number(Math.min(days, Math.floor((now - trip[0]) / DAY) + 1)), f.number(days), t.legs[leg.id] ?? leg.name)}</p>
+              </>
+            )}
           </div>
-          <fieldset className="switch">
+          {now === null && <fieldset className="switch">
             <legend>{t.sideLabel}</legend>
             <div>
               {(['exporter', 'carrier'] as const).map((s) => (
@@ -198,7 +276,7 @@ export function App() {
                 </label>
               ))}
             </div>
-          </fieldset>
+          </fieldset>}
         </div>
 
         <section className="chart" ref={chart} aria-label={t.strip}>
@@ -206,12 +284,38 @@ export function App() {
             <span className="key cargo-key">{t.cargo}</span>
             <span className="key container-key">{t.container}</span>
             <span className="key allowed-key">{t.allowed}</span>
-            <button type="button" className="whole" disabled={!zoom} onClick={() => show(null, null)}>{t.wholeTrip}</button>
+            <button type="button" className="whole" disabled={!zoom || now !== null} onClick={() => show(null, null)}>{t.wholeTrip}</button>
           </div>
-          <Strip key={caseId} shipment={shipment} domain={domain} pins={pins} selected={selected} onSelect={open} t={t} f={f} />
+          <div className="replay">
+            <button type="button" className="solid" onClick={() => { if (playing) return pause(); show(null, null); play(); }}>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2 1l9 5-9 5z'} /></svg>
+              {playing ? t.pause : now === null || now >= trip[1] ? t.replay : t.resume}
+            </button>
+            {now !== null && (
+              <>
+                <input
+                  type="range"
+                  aria-label={t.tripTime}
+                  aria-valuetext={f.moment(now)}
+                  min={trip[0]}
+                  max={trip[1]}
+                  step={HOUR}
+                  value={now}
+                  onChange={(e) => seek(Number(e.target.value))}
+                />
+                <output>{f.moment(now)}</output>
+                <button type="button" className="outline" onClick={exit}>{t.seeAnalysis}</button>
+              </>
+            )}
+          </div>
+          <Strip key={caseId} live={live} shipment={shipment} domain={domain} pins={now === null ? pins : []} selected={selected} onSelect={open} t={t} f={f} />
           <p className="chart-note">{t.ignored(f.hours(input.thresholds.minExcursionMin))} {t.utc}.</p>
         </section>
 
+        {now !== null ? (
+          <LivePanel feed={feed} now={now} t={t} f={f} />
+        ) : (
+          <>
         <div className="columns">
           <div className="reading">
             {side === 'exporter' && (against.length === 0 || verdict === 'late') ? sections.reverse() : sections}
@@ -250,7 +354,7 @@ export function App() {
             </section>
           </aside>
         </div>
-
+        <Seal key={caseId} feed={feed} t={t} f={f} />
         <details className="table">
           <summary>{t.readings}</summary>
           <p className="help">{t.readingsNote(rows.length, visible.length)}</p>
@@ -271,6 +375,8 @@ export function App() {
             </table>
           </div>
         </details>
+          </>
+        )}
       </main>
       <footer>{t.footer}</footer>
     </div>

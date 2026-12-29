@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
+import { findExcursions } from '../engine/index.ts';
 import type { Finding, Reading } from '../engine/index.ts';
 import type { DemoCase } from './cases.ts';
 import type { Formatters, Texts } from './text.ts';
@@ -63,7 +64,16 @@ function dayTicks([from, to]: Domain, width: number): { ticks: number[]; hourly:
   return { ticks, hourly: step < 24 };
 }
 
+/** During a replay the chart knows only what has arrived so far. */
+export interface LiveView {
+  now: number;
+  cargo: Reading[];
+  container: Reading[];
+  storedFrom: number | null;
+}
+
 interface Props {
+  live: LiveView | null;
   shipment: DemoCase;
   domain: Domain;
   pins: { finding: Finding; number: number; label: string }[];
@@ -73,9 +83,12 @@ interface Props {
   f: Formatters;
 }
 
-export function Strip({ shipment, domain, pins, selected, onSelect, t, f }: Props) {
+export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }: Props) {
   const { input, analysis } = shipment;
   const { thresholds: th, legs } = input;
+  const cargo = live?.cargo ?? input.cargo;
+  const container = live?.container ?? input.container;
+  const excursions = live ? findExcursions(cargo, legs, th) : analysis.cargoExcursions;
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -105,12 +118,12 @@ export function Strip({ shipment, domain, pins, selected, onSelect, t, f }: Prop
   const { ticks, hourly } = dayTicks(shown, plot.w);
 
   const late = analysis.findings.some((finding) => finding.code === 'DELIVERED_LATE');
-  const plannedX = late && input.plannedDelivery !== undefined ? x(input.plannedDelivery) : null;
+  const plannedX = late && input.plannedDelivery !== undefined && (!live || live.now >= input.plannedDelivery) ? x(input.plannedDelivery) : null;
 
-  const at = cursor === null ? undefined : nearest(input.cargo, cursor);
+  const at = cursor === null ? undefined : nearest(cargo, cursor);
   const near = (r: Reading | undefined) => (r && cursor !== null && Math.abs(r.t - cursor) <= gapMs ? r : undefined);
   const cargoAt = near(at);
-  const containerAt = near(cursor === null ? undefined : nearest(input.container, cursor));
+  const containerAt = near(cursor === null ? undefined : nearest(container, cursor));
   const cursorX = cursor === null ? 0 : x(cursor);
   const cursorLeg = cursor === null ? undefined : legs.find((l) => cursor >= l.start && cursor < l.end) ?? legs.at(-1);
 
@@ -173,7 +186,10 @@ export function Strip({ shipment, domain, pins, selected, onSelect, t, f }: Prop
               {active && (
                 <rect x={x(active.start) - 3} width={Math.max(6, x(active.end) - x(active.start) + 6)} y={M.top} height={plot.h} className="focus-band" />
               )}
-              {analysis.cargoGaps.map((g) => {
+              {live && live.storedFrom !== null && (
+                <rect x={x(live.storedFrom)} width={Math.max(0, x(live.now) - x(live.storedFrom))} y={M.top} height={plot.h} fill={`url(#${id}hatch)`} />
+              )}
+              {(live ? [] : analysis.cargoGaps).map((g) => {
                 const w = x(g.end) - x(g.start);
                 return (
                   <g key={g.start}>
@@ -186,8 +202,8 @@ export function Strip({ shipment, domain, pins, selected, onSelect, t, f }: Prop
                   </g>
                 );
               })}
-              {analysis.cargoExcursions.map((e) => {
-                const run = input.cargo.filter((r) => r.t >= e.start && r.t <= e.end);
+              {excursions.map((e) => {
+                const run = cargo.filter((r) => r.t >= e.start && r.t <= e.end);
                 const limit = y(e.kind === 'warm' ? high : low).toFixed(1);
                 return (
                   <path
@@ -202,13 +218,14 @@ export function Strip({ shipment, domain, pins, selected, onSelect, t, f }: Prop
               ))}
               {plannedX !== null && (
                 <g>
-                  <rect x={plannedX} width={Math.max(0, x(shipment.delivery) - plannedX)} y={M.top} height={plot.h} className="excess" />
+                  <rect x={plannedX} width={Math.max(0, x(live ? Math.min(live.now, shipment.delivery) : shipment.delivery) - plannedX)} y={M.top} height={plot.h} className="excess" />
                   <line x1={plannedX} x2={plannedX} y1={M.top} y2={M.top + plot.h} className="planned" />
                   <text x={plannedX - 9} y={M.top + 20} textAnchor="end" className="note halo">{t.planned}</text>
                 </g>
               )}
-              <path d={linePath(input.container, x, y, gapMs)} className="line container-line" />
-              <path d={linePath(input.cargo, x, y, gapMs)} className="line cargo-line" />
+              <path d={linePath(container, x, y, gapMs)} className="line container-line" />
+              <path d={linePath(cargo, x, y, gapMs)} className="line cargo-line" />
+              {live && <line x1={x(live.now)} x2={x(live.now)} y1={M.top - 34} y2={M.top + plot.h} className="now" />}
 
               {legs.map((l) => {
                 const x0 = Math.max(M.left, x(l.start));

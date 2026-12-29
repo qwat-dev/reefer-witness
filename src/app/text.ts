@@ -1,4 +1,6 @@
 import type { Custodian, Finding, FindingCode } from '../engine/index.ts';
+import type { Source } from '../feeds/messages.ts';
+import type { EventKind } from '../feeds/watch.ts';
 import type { Verdict } from './verdict.ts';
 
 export type Lang = 'en' | 'es';
@@ -52,6 +54,35 @@ export interface Texts {
   readingsNote: (shown: number, total: number) => string;
   time: string;
   footer: string;
+  replay: string;
+  pause: string;
+  resume: string;
+  seeAnalysis: string;
+  tripTime: string;
+  quiet: string;
+  dayOf: (day: string, total: string, leg: string) => string;
+  connections: string;
+  simulated: string;
+  formats: Record<Source, string>;
+  receiving: string;
+  stored: string;
+  waiting: string;
+  lastReading: string;
+  measured: string;
+  messagesReceived: string;
+  showMessage: string;
+  log: string;
+  logEmpty: string;
+  alert: string;
+  events: Record<EventKind, (v: { temp: string; count: string }) => { title: string; body: string }>;
+  seal: string;
+  sealHelp: string;
+  sealing: string;
+  sealUnavailable: string;
+  intact: (count: string) => string;
+  broken: (position: string, moment: string) => string;
+  tamper: string;
+  restore: string;
 }
 
 const en: Texts = {
@@ -156,6 +187,46 @@ const en: Texts = {
   readingsNote: (s, t) => `Showing ${s} of ${t} moments in this part of the trip.`,
   time: 'Time (UTC)',
   footer: 'These shipments are invented, and so are their limits. Reefer Witness shows when temperatures left the range. It does not prove what caused the damage, and it is not legal advice.',
+  replay: 'Replay the trip',
+  pause: 'Pause',
+  resume: 'Continue',
+  seeAnalysis: 'See the analysis',
+  tripTime: 'Moment of the trip',
+  quiet: 'Everything in range so far',
+  dayOf: (d, n, leg) => `Day ${d} of ${n}. ${leg}.`,
+  connections: 'Two connected sources',
+  simulated: 'Simulated connection. The messages are generated in this page; no carrier or device is involved.',
+  formats: { carrier: 'Neutral format of this app. Carriers share theirs only with contract customers.', pallet: 'Format that Tive documents for its webhooks.' },
+  receiving: 'Receiving',
+  stored: 'Out of mobile coverage. The recorder is storing its readings.',
+  waiting: 'Waiting for the first message',
+  lastReading: 'Last temperature',
+  measured: 'Measured',
+  messagesReceived: 'Messages',
+  showMessage: 'Last message received',
+  log: 'What the app reports',
+  logEmpty: 'Nothing to report yet.',
+  alert: 'Alert',
+  events: {
+    handover: () => ({ title: 'The carrier receives the container', body: 'From here on there are two records to compare.' }),
+    sailed: () => ({ title: 'The ship leaves San Antonio', body: 'Next port: Shanghai, in 23 days.' }),
+    offline: () => ({ title: 'The pallet recorder loses mobile coverage', body: 'This is expected at sea. Its readings are stored, not lost.' }),
+    online: (v) => ({ title: 'The pallet recorder is back', body: `It delivers ${v.count} stored readings at once.` }),
+    delivered: () => ({ title: 'Container delivered in Shanghai', body: 'The notice period starts.' }),
+    plannedPassed: () => ({ title: 'The planned arrival has passed', body: 'Ask the carrier in writing for the cause and the new date.' }),
+    containerOut: (v) => ({ title: 'The container’s own log is out of range', body: `Return air at ${v.temp}. Notify the carrier now, while it can still act.` }),
+    cargoEarly: (v) => ({ title: 'The cherries are warm before handover', body: `The pallet reached ${v.temp}. Cool them before the carrier takes the container.` }),
+    cargoConfirms: (v) => ({ title: 'The pallet confirms what the container reported', body: `It peaked at ${v.temp}. Two independent records agree.` }),
+    cargoAlone: (v) => ({ title: 'The two records disagree', body: `The pallet is at ${v.temp} and the container reports no lasting rise. Ask for an inspection before sailing.` }),
+  },
+  seal: 'Sealed copy',
+  sealHelp: 'Each message is sealed together with the one before it. Share this fingerprint with the other side on delivery day, and any later change will show.',
+  sealing: 'Sealing the messages',
+  sealUnavailable: 'The seal needs a secure address (https or localhost).',
+  intact: (n) => `${n} messages, none changed`,
+  broken: (n, m) => `Message ${n} was changed (reading of ${m})`,
+  tamper: 'Try changing a reading',
+  restore: 'Undo the change',
 };
 
 const es: Texts = {
@@ -260,6 +331,46 @@ const es: Texts = {
   readingsNote: (s, t) => `Se muestran ${s} de ${t} momentos de esta parte del viaje.`,
   time: 'Hora (UTC)',
   footer: 'Estos embarques son inventados, igual que sus límites. Reefer Witness muestra cuándo la temperatura salió de rango. No prueba qué causó el daño ni es asesoría legal.',
+  replay: 'Reproducir el viaje',
+  pause: 'Pausar',
+  resume: 'Continuar',
+  seeAnalysis: 'Ver el análisis',
+  tripTime: 'Momento del viaje',
+  quiet: 'Todo en rango hasta ahora',
+  dayOf: (d, n, leg) => `Día ${d} de ${n}. ${leg}.`,
+  connections: 'Dos fuentes conectadas',
+  simulated: 'Conexión simulada. Los mensajes se generan en esta página; no participa ninguna naviera ni sensor.',
+  formats: { carrier: 'Formato neutro de esta app. Las navieras solo muestran el suyo a clientes con contrato.', pallet: 'Formato que Tive documenta para sus webhooks.' },
+  receiving: 'Recibiendo',
+  stored: 'Sin cobertura móvil. El sensor está guardando sus lecturas.',
+  waiting: 'Esperando el primer mensaje',
+  lastReading: 'Última temperatura',
+  measured: 'Medida',
+  messagesReceived: 'Mensajes',
+  showMessage: 'Último mensaje recibido',
+  log: 'Lo que informa la app',
+  logEmpty: 'Nada que informar todavía.',
+  alert: 'Alerta',
+  events: {
+    handover: () => ({ title: 'La naviera recibe el contenedor', body: 'Desde aquí hay dos registros para comparar.' }),
+    sailed: () => ({ title: 'El barco zarpa de San Antonio', body: 'Próximo puerto: Shanghái, en 23 días.' }),
+    offline: () => ({ title: 'El sensor del pallet pierde cobertura móvil', body: 'Es lo esperable en altamar. Sus lecturas se guardan, no se pierden.' }),
+    online: (v) => ({ title: 'El sensor del pallet vuelve a conectarse', body: `Entrega de una vez ${v.count} lecturas guardadas.` }),
+    delivered: () => ({ title: 'Contenedor entregado en Shanghái', body: 'Empieza a correr el plazo de aviso.' }),
+    plannedPassed: () => ({ title: 'Pasó la fecha prevista de llegada', body: 'Pide por escrito a la naviera la causa y la nueva fecha.' }),
+    containerOut: (v) => ({ title: 'El propio registro del contenedor salió de rango', body: `Aire de retorno a ${v.temp}. Avisa ahora a la naviera, cuando todavía puede actuar.` }),
+    cargoEarly: (v) => ({ title: 'Las cerezas están calientes antes de la entrega', body: `El pallet llegó a ${v.temp}. Enfríalas antes de que la naviera reciba el contenedor.` }),
+    cargoConfirms: (v) => ({ title: 'El pallet confirma lo que informó el contenedor', body: `Llegó a ${v.temp}. Dos registros independientes coinciden.` }),
+    cargoAlone: (v) => ({ title: 'Los dos registros se contradicen', body: `El pallet está a ${v.temp} y el contenedor no informa un alza sostenida. Pide una inspección antes del zarpe.` }),
+  },
+  seal: 'Copia sellada',
+  sealHelp: 'Cada mensaje se sella junto con el anterior. Comparte esta huella con la otra parte el día de la entrega y cualquier cambio posterior quedará a la vista.',
+  sealing: 'Sellando los mensajes',
+  sealUnavailable: 'El sello necesita una dirección segura (https o localhost).',
+  intact: (n) => `${n} mensajes, ninguno alterado`,
+  broken: (n, m) => `Se alteró el mensaje ${n} (lectura del ${m})`,
+  tamper: 'Probar a cambiar una lectura',
+  restore: 'Deshacer el cambio',
 };
 
 export const texts: Record<Lang, Texts> = { en, es };
