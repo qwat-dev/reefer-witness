@@ -169,12 +169,12 @@ export function Shared({ token, lang }: { token: string; lang: Lang }) {
     };
   }, [token, user]);
 
-  if (!opened) {
+  if (!opened || !user) {
     const asking = !problem && (user === null || opened === null);
     return (
       <div className="own-head">
         <h1>{c.sealedCase}</h1>
-        <p role="status">{problem ? o.backend[problem] : user === null ? c.locked : opened === null ? c.sharedGone(user!.email) : c.opening}</p>
+        <p role="status">{problem ? o.backend[problem] : user === null ? c.locked : opened === null ? c.sharedGone(user?.email ?? '') : c.opening}</p>
         {asking && <PinForm lang={lang} onUser={setUser} />}
         {problem && <a className="outline" href="/">{c.home}</a>}
       </div>
@@ -218,7 +218,7 @@ export function Shared({ token, lang }: { token: string; lang: Lang }) {
           </div>
         </section>
       </ShipmentView>
-      <p className="help guest">{o.signedInAs(user!.email)} <button type="button" className="link" onClick={() => signOut().then(() => setUser(null), (e) => setProblem(problemOf(e)))}>{o.signOut}</button></p>
+      <p className="help guest">{o.signedInAs(user.email)} <button type="button" className="link" onClick={() => signOut().then(() => setUser(null), (e) => setProblem(problemOf(e)))}>{o.signOut}</button></p>
       <footer>{t.footer} <a href="/">{c.home}</a></footer>
     </>
   );
