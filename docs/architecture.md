@@ -115,4 +115,4 @@ The Amplify part was built with Claude Code and the `aws-amplify` skill from the
 
 The `main` branch is protected: it cannot be deleted or rewritten, and it only accepts commits that already passed the checks and the code analysis on another branch.
 
-Every six days, `.github/workflows/live.yml` confirms that the live app and its database answer. Amplify's free plan pauses a backend after seven days without use, and this check prevents that.
+Every three days, `.github/workflows/live.yml` confirms that the live app and its database answer. Amplify's free plan pauses a backend after seven days without use, and this check prevents that.

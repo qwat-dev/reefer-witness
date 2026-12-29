@@ -1,11 +1,11 @@
-# Confirms every six days that the live app and its database answer. A failure sends an email to the owner.
+# Confirms every three days that the live app and its database answer. A failure sends an email to the owner.
 # It also counts as use: Amplify's free plan pauses a backend after seven days without any.
 name: live
 on:
   workflow_dispatch:
   schedule:
-    # Days 1, 7, 13, 19, 25 and 31, at 13:17 UTC.
-    - cron: '17 13 */6 * *'
+    # Days 1, 4, 7 and so on, at 13:17 UTC. If one run is skipped, the next still arrives in time.
+    - cron: '17 13 */3 * *'
 permissions: {}
 jobs:
   live:
