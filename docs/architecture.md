@@ -38,6 +38,8 @@ Useful files in `src/app/`:
 | `finder.ts`, `alerts.ts` | The cascade, the search and the alerts, without interface |
 | `metrics.ts` | Key figures and the technical audit: defrost cycles, reception, gaps and drift |
 | `Proof.tsx` | The worked example of the front page |
+| `Account.tsx` | Sign-up, sign-in, the code sent by email, and password recovery |
+| `Shared.tsx` | Creating a link for one address, and the page that opens it with a PIN |
 | `Audit.tsx` | The technical audit, on the front page and in the carrier's view |
 | `VerifyPrint.tsx` | Checks a SHA-256 fingerprint that someone pastes |
 | `products.ts` | Foods and their published temperatures |
@@ -132,6 +134,11 @@ Some things need a browser and an account, so they are checked by hand on the pu
 - A signed-in person fills in the example, analyzes it, seals it and creates a link.
 - On the shared page, the sealed fingerprint matches; with one character changed it does not, and a text that is not a fingerprint is explained.
 - Once the link is disabled, the shared page no longer opens.
+
+The code for new accounts and the PIN were added later that day:
+
+- In a browser against the local backend, a new account is activated with its code, a wrong PIN is refused, the recipient opens the link with the right one, and the owner sees a note explaining why no PIN was asked.
+- On the preview site, the code reaches a real mailbox, and a link opened without a session asks for the address.
 
 The `main` branch is protected: it cannot be deleted or rewritten, and it only accepts commits that already passed the checks and the code analysis on another branch.
 
