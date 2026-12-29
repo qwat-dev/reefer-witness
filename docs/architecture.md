@@ -27,7 +27,7 @@ The analysis runs entirely in the browser. The backend is only involved when som
 | `migrations/` | The database, one file per change |
 | `cases/` | Files of the four samples told in the user guide, written by `scripts/generate-cases.ts` |
 | `tests/` | Tests for the engine, the forms, the notice, the estimate and the Excel reader |
-| `scripts/check-backend.ts` | Tests privacy, sealing and links against a running backend |
+| `scripts/check-backend.ts` | Tests accounts, codes, privacy, sealing and links against the local backend |
 
 Useful files in `src/app/`:
 
@@ -53,11 +53,11 @@ Useful files in `src/app/`:
 | Table | Contents |
 | --- | --- |
 | `saved_cases` | Name, form details, the original CSV text, two fingerprints, the sealing date and the alerts for searching |
-| `case_shares` | One link per case: a random token and an expiry date |
+| `case_shares` | One link per case: a random token, the address it is for and an expiry date |
 
 - A trigger, `seal_saved_case`, computes the fingerprints and the date on insert. The client has no permission to write those columns.
 - Nobody is granted `UPDATE` on `saved_cases`.
-- A function, `shared_case`, returns one case for one exact, unexpired token. Visitors have no access to the tables.
+- A function, `shared_case`, returns one case for one exact, unexpired token, and only to the verified address it is for, or to its owner. Visitors have no access to the tables.
 
 Each Amplify environment has its own database. The repository holds the structure, never the data.
 
@@ -69,7 +69,7 @@ Each Amplify environment has its own database. The repository holds the structur
 | `/RWSU4829157` | A sample container |
 | `/analyze` | A person's own container and saved cases |
 | `/login`, `/signup` | Account |
-| `/shared#<token>` | A sealed case opened from a link |
+| `/shared#<token>` | A sealed case opened from a link, after a PIN sent by email |
 | Anything else | A page that says it was not found |
 
 `spa_fallback` in `amplify.jsonc` serves the app on all of them. The first addresses, such as `/?case=own`, still work.
@@ -110,6 +110,8 @@ Today the container's log is uploaded as a file. Some carriers also deliver it t
 
 **Frozen cargo has only an upper limit.** At −25 °C a frozen product has lost nothing.
 
+**A link is for one address.** A forwarded link must not open. The recipient proves the address with a code from Amplify Auth, so the PIN is checked by the same service as the accounts, with its limit of three tries, and the database compares the address in the session. The app cannot send the link itself: Amplify sends sign-in emails only.
+
 **The token of a link travels after `#`.** Browsers do not send that part of an address to the server, so it stays out of access logs.
 
 **An Excel file becomes CSV before it is sealed.** The database fingerprints that CSV. The app also records the name and fingerprint of the original workbook, computed in the browser, so the person should keep it.
@@ -124,7 +126,7 @@ The Amplify part was built with Claude Code and the `aws-amplify` skill from the
 
 `npm run check` runs the type checker, the tests and the production build. Amplify runs it before publishing, so a failing test stops a deployment. GitHub Actions repeats it on every push and confirms that the sample cases match their generator.
 
-Some things need a browser and an account, so they are checked by hand on the published site. On 2026-12-29 these worked:
+Some things need a browser and an account, so they are checked by hand on the published site. On 2026-12-29 these worked, before links asked for a PIN:
 
 - The link to the IMF opens its table, and the estimate gives the expected limit with that day's SDR value.
 - A signed-in person fills in the example, analyzes it, seals it and creates a link.

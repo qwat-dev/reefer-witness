@@ -114,7 +114,7 @@ const en: HomeTexts = {
   steps: [
     { title: 'Upload the records', body: 'The recorder that travelled with the cargo and, if you have it, the container’s log. As .csv or .xlsx files, with the dates and documents of the shipment.' },
     { title: 'Review both readings', body: 'See what the records establish, what is still open to question and which documents are missing.' },
-    { title: 'Notify, estimate and share', body: 'Complete the notice, compare your loss with the legal limits, and send the sealed evidence with a link that you can disable.' },
+    { title: 'Notify, estimate and share', body: 'Complete the notice, compare your loss with the legal limits, and send the sealed evidence with a link that only its recipient can open.' },
   ],
   linkTitle: 'Ready to integrate with your carrier’s API',
   linkBody: 'If your company has contracted container telemetry from the carrier, Reefer Witness can be integrated with that API to receive the readings without uploading the log by hand.',
@@ -139,7 +139,7 @@ const en: HomeTexts = {
   trust: [
     { title: 'Fixed rules, no guesses', body: 'The analysis does not use a language model. The same files always give the same answer, and every finding points to its readings.' },
     { title: 'Sealed when you save', body: 'The database dates each file and computes its fingerprint. If one character changes, the fingerprint no longer matches.' },
-    { title: 'Private by default', body: 'Only your account sees your saved cases. A link opens a single case, expires after 90 days and can be disabled earlier.' },
+    { title: 'Private by default', body: 'Only your account sees your saved cases. A link opens a single case, only with a PIN sent to its recipient. It expires after 90 days and can be disabled earlier.' },
   ],
   foodTitle: 'For the refrigerated food chain',
   foodBody: (n) => `Fruit, vegetables, meat, fish and seafood, dairy and frozen food: ${n} products with their published temperature. The limits of the contract always come first.`,
@@ -201,7 +201,7 @@ const es: HomeTexts = {
   steps: [
     { title: 'Sube los registros', body: 'El sensor que viajó con la carga y, si lo tienes, el registro del contenedor. En .csv o .xlsx, junto con las fechas y los documentos del embarque.' },
     { title: 'Revisa las dos lecturas', body: 'Mira qué acreditan los registros, qué sigue siendo discutible y qué documentos faltan.' },
-    { title: 'Avisa, calcula y comparte', body: 'Completa el aviso, compara tu pérdida con los límites legales y envía la evidencia sellada con un enlace que puedes desactivar.' },
+    { title: 'Avisa, calcula y comparte', body: 'Completa el aviso, compara tu pérdida con los límites legales y envía la evidencia sellada con un enlace que solo abre su destinatario.' },
   ],
   linkTitle: 'Preparada para integrarse con la API de tu naviera',
   linkBody: 'Si tu empresa tiene contratada la telemetría de los contenedores con la naviera, Reefer Witness se puede integrar a esa API para recibir las lecturas sin subir el registro a mano.',
@@ -226,7 +226,7 @@ const es: HomeTexts = {
   trust: [
     { title: 'Reglas fijas, sin adivinar', body: 'El análisis no usa un modelo de lenguaje. Los mismos archivos dan siempre la misma respuesta, y cada argumento apunta a sus lecturas.' },
     { title: 'Sellada al guardar', body: 'La base de datos pone la fecha y calcula la huella de cada archivo. Si cambia un solo carácter, la huella deja de coincidir.' },
-    { title: 'Privada desde el inicio', body: 'Solo tu cuenta ve tus casos guardados. Un enlace abre un único caso, vence a los 90 días y puedes desactivarlo antes.' },
+    { title: 'Privada desde el inicio', body: 'Solo tu cuenta ve tus casos guardados. Un enlace abre un único caso y solo con un PIN enviado a su destinatario. Vence a los 90 días y puedes desactivarlo antes.' },
   ],
   foodTitle: 'Para la cadena de alimentos refrigerados',
   foodBody: (n) => `Fruta, verduras, carnes, pescados y mariscos, lácteos y congelados: ${n} productos con su temperatura publicada. Los límites del contrato siempre mandan.`,

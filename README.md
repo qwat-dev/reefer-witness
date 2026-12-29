@@ -21,7 +21,7 @@ It works for any food that travels refrigerated or frozen: fruit, vegetables, me
 2. Choose **Examples**, then **84 containers with alerts**, to search 364 sample containers by product, destination, number or alert.
 3. Choose **Analyze**, then **Fill in with a sample** and **Analyze**.
 4. Scroll to **Notice to the carrier** and **How much you could claim**.
-5. To seal a case and share it with a link, create an account with any email.
+5. To seal a case and share it with a link, create an account with an email you can open: a six-digit code activates it. The link opens only for the address you choose, with a PIN sent to it. To try both sides, use a second address of yours.
 
 The [user guide](docs/user-guide.md) covers every step.
 
@@ -37,7 +37,7 @@ The [user guide](docs/user-guide.md) covers every step.
 | Notify | A notice of damage or delay, in English or Spanish, with its legal deadlines |
 | Estimate | The loss against the legal limits of the carrier's liability |
 | Seal | The database fingerprints and dates the files; nobody can edit them in the app afterwards |
-| Share | A read-only link that expires and can be disabled |
+| Share | A read-only link for one person, who opens it with a PIN sent to their email. It expires and can be disabled |
 
 The analysis uses fixed rules, not a language model. The same files always give the same answer.
 
@@ -46,7 +46,7 @@ The analysis uses fixed rules, not a language model. The same files always give 
 | Piece | Use |
 | --- | --- |
 | Hosting | Builds and serves the app (`amplify.jsonc`) |
-| Auth | Email and password accounts, with password recovery. Only needed to save a case |
+| Auth | Email and password accounts, verified with a code sent by email, password recovery, and a PIN by email for shared links. Only needed to save a case |
 | Postgres | Keeps, seals and shares the saved cases (`migrations/`) |
 
 The database does the sealing, not the browser. [Architecture](docs/architecture.md) explains how the pieces fit, and [Security](docs/security.md) explains who can see what and how that is tested.

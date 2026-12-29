@@ -238,6 +238,8 @@ pre { overflow-x: auto; padding: 12px 14px; background: var(--panel); border-rad
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 12px; }
 .account-form, .save { display: grid; gap: 14px; margin-top: 14px; max-width: 420px; justify-items: start; }
 .account-form .field, .save .field { width: 100%; }
+.code { max-width: 13ch; font-size: 1.25rem; letter-spacing: .18em; }
+.guest { margin-top: 26px; }
 .solid:disabled, .outline:disabled { opacity: 0.6; cursor: default; }
 .saved { margin: 12px 0; border-top: 1px solid var(--rule); }
 .saved li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--rule); }

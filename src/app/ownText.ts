@@ -94,6 +94,12 @@ export interface OwnTexts {
   sendLink: string;
   linkSent: string;
   backToSignIn: string;
+  code: string;
+  codeSent: (email: string) => string;
+  codeHelp: string;
+  activate: string;
+  sendAgain: string;
+  otherEmail: string;
   newPassword: string;
   newPasswordTitle: string;
   changePassword: string;
@@ -239,6 +245,12 @@ const en: OwnTexts = {
   sendLink: 'Send me a link',
   linkSent: 'If that email has an account, a link is on its way. It works for one hour. Check your spam folder too.',
   backToSignIn: 'Back to sign in',
+  code: 'Code',
+  codeSent: (e) => `We sent a six-digit code to ${e}. Enter it to activate your account.`,
+  codeHelp: 'It works for ten minutes. Check your spam folder too. If you also receive a link, either one works.',
+  activate: 'Activate my account',
+  sendAgain: 'Send another code',
+  otherEmail: 'Use another email',
   newPassword: 'New password',
   newPasswordTitle: 'Choose a new password',
   changePassword: 'Change password',
@@ -263,6 +275,8 @@ const en: OwnTexts = {
     FULL: 'Your account is full: up to 20 cases or 20 MB. Delete one to save another.',
     SIGNED_OUT: 'Your session has ended. Sign in again.',
     LINK_EXPIRED: 'That link has expired or was already used. Ask for a new one.',
+    NOT_VERIFIED: 'That email has not been verified yet.',
+    BAD_CODE: 'That code is wrong or has expired. After three wrong tries it stops working: ask for another.',
     UNKNOWN: 'Something failed on the server. Your data is still on this page, so you can try again.',
   },
 };
@@ -395,6 +409,12 @@ const es: OwnTexts = {
   sendLink: 'Enviarme un enlace',
   linkSent: 'Si ese correo tiene una cuenta, el enlace va en camino. Funciona durante una hora. Revisa también el correo no deseado.',
   backToSignIn: 'Volver a iniciar sesión',
+  code: 'Código',
+  codeSent: (e) => `Enviamos un código de seis dígitos a ${e}. Escríbelo para activar tu cuenta.`,
+  codeHelp: 'Sirve durante diez minutos. Revisa también el correo no deseado. Si además te llega un enlace, sirve cualquiera de los dos.',
+  activate: 'Activar mi cuenta',
+  sendAgain: 'Enviar otro código',
+  otherEmail: 'Usar otro correo',
   newPassword: 'Contraseña nueva',
   newPasswordTitle: 'Elige una contraseña nueva',
   changePassword: 'Cambiar contraseña',
@@ -419,6 +439,8 @@ const es: OwnTexts = {
     FULL: 'Tu cuenta está llena: hasta 20 casos o 20 MB. Elimina uno para guardar otro.',
     SIGNED_OUT: 'Tu sesión terminó. Inicia sesión de nuevo.',
     LINK_EXPIRED: 'Ese enlace venció o ya se usó. Pide uno nuevo.',
+    NOT_VERIFIED: 'Ese correo todavía no está verificado.',
+    BAD_CODE: 'Ese código es incorrecto o venció. Tras tres intentos fallidos deja de servir: pide otro.',
     UNKNOWN: 'Algo falló en el servidor. Tus datos siguen en esta página, así que puedes reintentar.',
   },
 };

@@ -81,13 +81,20 @@ interface ClaimTexts {
   amountNote: string;
   share: string;
   shareHelp: string;
+  recipient: string;
   createLink: string;
+  onlyFor: (email: string) => string;
   linkUntil: (day: string) => string;
   revoke: string;
   linkField: string;
   sharedTitle: (name: string) => string;
   sharedIntro: string;
-  sharedGone: string;
+  sharedGone: (email: string) => string;
+  locked: string;
+  sendPin: string;
+  pinSent: (email: string) => string;
+  pin: string;
+  openCase: string;
   opening: string;
   sealedCase: string;
   home: string;
@@ -184,14 +191,21 @@ const en: ClaimTexts = {
   incomplete: 'Fill in the figures to see the estimate. Write them like 25000 or 25,000.50.',
   amountNote: 'A contract may set higher limits (article 997). The limits do not apply if the carrier caused the loss on purpose or recklessly (article 1001). Interest and court costs are separate (article 995).',
   share: 'Share this sealed case',
-  shareHelp: 'Creates a link that opens without an account. Whoever has it can see the files, dates, references and document details of this case, including the contract number. The page leaves out your email, your weak points and the amounts, but anyone with the files can analyze them.',
+  shareHelp: 'Creates a link for one person. They open it with a PIN that the app sends to their email, so it does not work if it is forwarded. They can see the files, dates, references and document details of this case, including the contract number. The page leaves out your email, your weak points and the amounts, but anyone with the files can analyze them.',
+  recipient: 'Email of the person who will open it',
   createLink: 'Create a link',
+  onlyFor: (e) => `Send it to ${e}. Only that address can open it.`,
   linkUntil: (d) => `Works until ${d}. You can disable it before then.`,
   revoke: 'Disable the link',
   linkField: 'Link to the case',
   sharedTitle: (n) => `Sealed evidence: ${n}`,
   sharedIntro: 'You received a read-only copy. It shows the records as they were sealed, without the sender’s own assessment.',
-  sharedGone: 'This link does not work. It may have expired, or the sender disabled it.',
+  sharedGone: (e) => `This link does not open with ${e}. It may be for another address, or it expired or was disabled.`,
+  locked: 'This case is protected. Enter the email address that the sender shared it with, and you will receive a PIN.',
+  sendPin: 'Send me the PIN',
+  pinSent: (e) => `We sent a six-digit PIN to ${e}. It works for ten minutes. Check your spam folder too.`,
+  pin: 'PIN',
+  openCase: 'Open the case',
   opening: 'Opening the sealed case',
   sealedCase: 'Sealed case',
   home: 'Go to Reefer Witness',
@@ -288,14 +302,21 @@ const es: ClaimTexts = {
   incomplete: 'Completa las cifras para ver la estimación. Escríbelas como 25000 o 25.000,50.',
   amountNote: 'El contrato puede fijar límites mayores (artículo 997). Los límites no se aplican si la naviera causó la pérdida con intención o temerariamente (artículo 1001). Los intereses y las costas van aparte (artículo 995).',
   share: 'Comparte este caso sellado',
-  shareHelp: 'Crea un enlace que se abre sin cuenta. Quien lo tenga verá los archivos, las fechas, las claves y los datos de los documentos de este caso, incluido el número de contrato. La página no muestra tu correo, tus puntos débiles ni los montos, pero quien tenga los archivos puede analizarlos.',
+  shareHelp: 'Crea un enlace para una persona. Lo abre con un PIN que la app envía a su correo, así que no sirve si alguien lo reenvía. Verá los archivos, las fechas, las claves y los datos de los documentos de este caso, incluido el número de contrato. La página no muestra tu correo, tus puntos débiles ni los montos, pero quien tenga los archivos puede analizarlos.',
+  recipient: 'Correo de la persona que lo abrirá',
   createLink: 'Crear un enlace',
+  onlyFor: (e) => `Envíaselo a ${e}. Solo se abre con ese correo.`,
   linkUntil: (d) => `Funciona hasta el ${d}. Puedes desactivarlo antes.`,
   revoke: 'Desactivar el enlace',
   linkField: 'Enlace al caso',
   sharedTitle: (n) => `Evidencia sellada: ${n}`,
   sharedIntro: 'Recibiste una copia de solo lectura. Muestra los registros tal como se sellaron, sin la evaluación propia de quien los envía.',
-  sharedGone: 'Este enlace no funciona. Puede haber vencido, o quien lo envió lo desactivó.',
+  sharedGone: (e) => `Este enlace no se abre con ${e}. Puede ser para otro correo, haber vencido o estar desactivado.`,
+  locked: 'Este caso está protegido. Escribe el correo con el que te lo compartieron y recibirás un PIN.',
+  sendPin: 'Enviarme el PIN',
+  pinSent: (e) => `Enviamos un PIN de seis dígitos a ${e}. Sirve durante diez minutos. Revisa también el correo no deseado.`,
+  pin: 'PIN',
+  openCase: 'Abrir el caso',
   opening: 'Abriendo el caso sellado',
   sealedCase: 'Caso sellado',
   home: 'Ir a Reefer Witness',

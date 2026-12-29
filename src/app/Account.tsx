@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import { BackendError, deleteCase, listCases, requestReset, resetPassword, signIn, signOut, signUp } from './backend.ts';
+import { BackendError, deleteCase, listCases, requestReset, resetPassword, sendCode, signIn, signOut, signUp, verifyEmail } from './backend.ts';
 import type { BackendProblem, ListedCase, User } from './backend.ts';
 import { AlertTags, FleetFilter } from './Finder.tsx';
 import { hasAlert, hasText } from './finder.ts';
@@ -12,16 +12,27 @@ import type { Formatters } from './text.ts';
 
 const problemOf = (error: unknown): BackendProblem => (error instanceof BackendError ? error.problem : 'UNKNOWN');
 
-type Mode = 'create' | 'signIn' | 'forgot' | 'sent' | 'reset';
+type Mode = 'create' | 'verify' | 'signIn' | 'forgot' | 'sent' | 'reset';
 
 /** From the emailed link. Read once, before the app rewrites the address without it. */
 const linkToken = new URLSearchParams(location.search).get('token');
 let linkUsed = false;
 
+/** The six digits that arrive by email. */
+export function CodeField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (code: string) => void }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} className="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required pattern="[0-9]{6}" value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+    </div>
+  );
+}
+
 function SignInForm({ o, onUser, start }: { o: OwnTexts; onUser: (user: User | null) => void; start: Mode }) {
   const [mode, setMode] = useState<Mode>(() => (linkToken !== null && !linkUsed ? 'reset' : start));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<BackendProblem | null>(null);
   const [changed, setChanged] = useState(false);
@@ -32,6 +43,18 @@ function SignInForm({ o, onUser, start }: { o: OwnTexts; onUser: (user: User | n
     setMode(next);
     setProblem(null);
     setChanged(false);
+    setCode('');
+  }
+
+  /** The password stays in this form, so the person signs in as soon as the address is verified. */
+  async function enter() {
+    try {
+      onUser(await signIn(email.trim(), password));
+    } catch (error) {
+      if (problemOf(error) !== 'NOT_VERIFIED') throw error;
+      await sendCode(email.trim());
+      go('verify');
+    }
   }
 
   async function submit(e: FormEvent) {
@@ -49,14 +72,21 @@ function SignInForm({ o, onUser, start }: { o: OwnTexts; onUser: (user: User | n
         setPassword('');
         go('signIn');
         setChanged(true);
-      } else onUser(await (mode === 'create' ? signUp : signIn)(email.trim(), password));
+      } else if (mode === 'create') {
+        await signUp(email.trim(), password);
+        go('verify');
+      } else if (mode === 'verify') {
+        await verifyEmail(email.trim(), code);
+        go('signIn');
+        await enter();
+      } else await enter();
     } catch (error) {
-      const code = problemOf(error);
-      if (code === 'LINK_EXPIRED') {
+      const failure = problemOf(error);
+      if (failure === 'LINK_EXPIRED') {
         linkUsed = true;
         setMode('forgot');
       }
-      setProblem(code);
+      setProblem(failure);
     } finally {
       setBusy(false);
     }
@@ -68,6 +98,28 @@ function SignInForm({ o, onUser, start }: { o: OwnTexts; onUser: (user: User | n
         <p role="status">{o.linkSent}</p>
         <button type="button" className="link" onClick={() => go('signIn')}>{o.backToSignIn}</button>
       </div>
+    );
+  }
+
+  if (mode === 'verify') {
+    return (
+      <form className="account-form" onSubmit={submit}>
+        <p role="status">{o.codeSent(email.trim())}</p>
+        <CodeField id={`${id}c`} label={o.code} value={code} onChange={setCode} />
+        <p className="help">{o.codeHelp}</p>
+        {problem && <p className="form-error" role="alert">{o.backend[problem]}</p>}
+        <div className="actions">
+          <button className="solid" disabled={busy}>{busy ? o.working : o.activate}</button>
+          <button type="button" className="link" disabled={busy} onClick={async () => {
+            setBusy(true);
+            setProblem(null);
+            setCode('');
+            await sendCode(email.trim()).catch((error: unknown) => setProblem(problemOf(error)));
+            setBusy(false);
+          }}>{o.sendAgain}</button>
+          <button type="button" className="link" onClick={() => go('create')}>{o.otherEmail}</button>
+        </div>
+      </form>
     );
   }
 
