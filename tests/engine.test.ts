@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analyze, chileNoticeDeadlines, csvHeaders, findExcursions, parseCsv, parseTimestamp } from '../src/engine/index.ts';
+import { analyze, chileNoticeDeadlines, csvHeaders, dateOrderOf, findExcursions, parseCsv, parseTimestamp } from '../src/engine/index.ts';
 import type { CaseInput, CustodyLeg, Reading } from '../src/engine/index.ts';
 
 const H = 3_600_000;
@@ -87,7 +87,7 @@ test('a blank temperature is skipped, never read as zero', () => {
 });
 
 test('rejects ambiguous dates, unreal dates and missing time zones', () => {
-  assert.throws(() => parseTimestamp('03/04/2026 10:00', 'Z'), /not an ISO/);
+  assert.throws(() => parseTimestamp('03/04/2026 10:00', 'Z'), /day or with the month/);
   assert.throws(() => parseTimestamp('2026-02-30 10:00', 'Z'), /not a real date/);
   assert.throws(() => parseTimestamp('2026-02-10 10:00'), /no time zone/);
 });
@@ -115,4 +115,25 @@ test('a delay counts only past one day, and only with an agreed date', () => {
   const [first] = run(12 * H);
   assert.equal(first!.code, 'DELIVERED_LATE');
   assert.equal(first!.data.minutes, 48 * 60);
+});
+
+test('dates in other common forms are read once their order is known', () => {
+  const at = (raw: string, order?: 'dmy' | 'mdy') => new Date(parseTimestamp(raw, 'Z', order)).toISOString().slice(0, 16);
+  assert.equal(at('03/04/2026 10:00', 'dmy'), '2026-04-03T10:00');
+  assert.equal(at('03/04/2026 10:00', 'mdy'), '2026-03-04T10:00');
+  assert.equal(at('5-1-26 7:05', 'dmy'), '2026-01-05T07:05');
+  assert.equal(at('12/15/2026 12:30:00 AM', 'mdy'), '2026-12-15T00:30');
+  assert.equal(at('15.12.2026, 1:30 p. m.', 'dmy'), '2026-12-15T13:30');
+  assert.equal(at('2026/12/15 08:30'), '2026-12-15T08:30');
+  assert.throws(() => at('12/15/2026 10:00', 'dmy'), /not a real date/);
+  for (const raw of ['15/12-2026 10:00', '15/12/2026', '13/12/2026 13:00 PM', '1/2/3 10:00', '10:00']) assert.throws(() => at(raw, 'dmy'), Error, raw);
+});
+
+test('the order of the dates is taken only from what the file proves', () => {
+  const order = (...cells: string[]) => dateOrderOf(`id;time;temp\n${cells.map((c) => `1;${c};2`).join('\n')}\n`, 'time');
+  assert.equal(order('03/04/2026 10:00', '13/04/2026 10:00'), 'dmy');
+  assert.equal(order('03/04/2026 10:00', '03/14/2026 10:00'), 'mdy');
+  assert.equal(order('03/04/2026 10:00', '04/04/2026 10:00'), 'unknown');
+  assert.equal(order('13/04/2026 10:00', '04/14/2026 10:00'), 'unknown');
+  assert.equal(order('2026-04-03 10:00'), null);
 });

@@ -21,7 +21,8 @@ Every container has its own address, such as `/RWSU4829157`, so you can bookmark
 
 ## Read a sample
 
-Four of the samples tell a story step by step:
+Four of the samples tell a story step by step. Their dates move forward every week, so they were always delivered in the last eight days and their deadlines are still running. The rest keep the season of each harvest. The fingerprint of a sample covers its dates, so it also changes when they move; the fingerprint of a case you seal never does.
+
 
 | Sample | What happens | What it teaches |
 | --- | --- | --- |
@@ -50,7 +51,8 @@ Four of the samples tell a story step by step:
 - CSV, TSV or text in UTF-8, or an Excel workbook (`.xlsx`). Up to 2 MB.
 - One column with the date and time together, and one with the temperature in °C or °F. The app guesses the columns and you can correct them.
 - If the container's log also has a supply air column, the chart shows it. The rules use only the column you choose, normally the return air.
-- In text files, dates must be written year-month-day, such as `2026-12-15 08:30`. A date like `03/04/2026` is refused, because reading it wrong could blame the wrong party. Excel date cells are read directly.
+- Dates and times go in the same column. The safest form is year-month-day, such as `2026-12-15 08:30`. Dates like `15/12/2026` also work, with a 12 or 24-hour clock.
+- A date like `03/04/2026` can mean two days. If another date in the file settles it, such as `15/04/2026`, the app uses that order and shows it. If nothing does, it asks whether the day or the month comes first: it never guesses, because reading it wrong could blame the wrong party. Excel date cells are read directly.
 - In Excel, the app uses the first table it finds and skips a summary above it.
 
 **Trip.** Product, ports, and four dates: loading, handover to the carrier, departure and delivery. Choose the time zone they are written in.

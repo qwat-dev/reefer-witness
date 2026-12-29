@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { sampleCase } from '../src/app/cases.ts';
+import { buildSample, sampleCase } from '../src/app/cases.ts';
+import { featured } from '../src/app/trips.ts';
 import { checkPulp, damageLimit, delayLimit, lossOf, parseAmount, parseTemperature } from '../src/app/claim.ts';
 import { localDay, passedDeadlines } from '../src/engine/index.ts';
 import { carrierExcursions, suggestedKinds, writeNotice } from '../src/app/notice.ts';
@@ -66,7 +67,7 @@ test('the notice does not blame the carrier for what happened before handover', 
 });
 
 test('a deadline passes the day after, not on its last day', () => {
-  const { deadlines } = sampleCase('01-failure-at-sea')!;
+  const { deadlines } = buildSample(featured[0]!);
   assert.deepEqual([deadlines.visible, deadlines.hidden], ['2026-12-16', '2026-12-30']);
   const on = (day: string) => { const p = passedDeadlines(deadlines, day); return [p.visible, p.hidden, p.delay]; };
   assert.deepEqual(on('2026-12-16'), [false, false, false]);

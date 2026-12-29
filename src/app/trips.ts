@@ -46,6 +46,18 @@ const plannedHours = (t: Trip) => SAIL + t.days * 24;
 const deliveryHours = (t: Trip) => plannedHours(t) + t.delayDays * 24;
 export const deliveryOf = (t: Trip): number => t.start + deliveryHours(t) * HOUR;
 
+/**
+ * The same trip, moved by whole steps of weeks so that it ended recently. Weekdays stay, and nothing else changes.
+ * The road after the delivery is part of the trip: no reading may come from the future.
+ */
+export function recent(trip: Trip, now: number, stepWeeks: number): Trip {
+  const step = stepWeeks * 7 * DAY;
+  const move = Math.floor((now - deliveryOf(trip) - DAY) / step) * step;
+  const documents = Object.fromEntries(Object.entries(trip.papers.documents).map(([kind, paper]) =>
+    [kind, paper.date === '' ? paper : { ...paper, date: new Date(Date.parse(paper.date) + move).toISOString().slice(0, 10) }]));
+  return { ...trip, start: trip.start + move, papers: { ...trip.papers, documents } };
+}
+
 /** Small repeatable generator, so the readings never change. */
 function noise(seed: number): () => number {
   let s = seed;

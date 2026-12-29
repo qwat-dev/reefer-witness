@@ -1,6 +1,6 @@
 /** Turns a person's own files and dates into a case for the engine. Runs entirely in the browser. */
-import { analyze, chileNoticeDeadlines, csvHeaders, CsvError, parseCsv, parseTimestamp } from '../engine/index.ts';
-import type { CustodyLeg, Reading } from '../engine/index.ts';
+import { analyze, chileNoticeDeadlines, csvHeaders, CsvError, dateOrderOf, parseCsv, parseTimestamp } from '../engine/index.ts';
+import type { CustodyLeg, DateOrder, Reading } from '../engine/index.ts';
 import type { DemoCase } from './cases.ts';
 import { certainHolidays } from './holidays.ts';
 import { paperProblems } from './papers.ts';
@@ -14,6 +14,8 @@ export interface Columns {
   timeColumn: string;
   tempColumn: string;
   unit: 'C' | 'F';
+  /** Only for dates that end with the year. Missing until the file proves it or the person chooses. */
+  dateOrder?: DateOrder;
 }
 
 /** Dates are local "YYYY-MM-DDTHH:MM" values, read with `offset`. This is what a saved case stores. */
@@ -73,7 +75,13 @@ export function guessColumns(text: string): Columns {
   const tempColumn = others.find((h) => /return|retorno/i.test(h)) ?? others.find((h) => /temp|°|celsius|fahrenheit/i.test(h)) ?? others[0] ?? '';
   // "Temp (°F)" and "Fahrenheit" say it anywhere; a lone "f", as in "temp_f", only at the end.
   const fahrenheit = /°\s*f|fahrenheit/i.test(tempColumn) || /[\s_([]f[\s)\]]*$/i.test(tempColumn);
-  return { timeColumn, tempColumn, unit: fahrenheit ? 'F' : 'C' };
+  return withDateOrder(text, { timeColumn, tempColumn, unit: fahrenheit ? 'F' : 'C' });
+}
+
+/** Keeps the order of the dates only when the file proves it. */
+export function withDateOrder(text: string, { timeColumn, tempColumn, unit }: Columns): Columns {
+  const order = dateOrderOf(text, timeColumn);
+  return { timeColumn, tempColumn, unit, ...(order !== null && order !== 'unknown' && { dateOrder: order }) };
 }
 
 /** Keeps every byte, so the fingerprint of the text is the fingerprint of the file. Null when it is not UTF-8 text. */

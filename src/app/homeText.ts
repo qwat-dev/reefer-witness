@@ -60,6 +60,7 @@ interface HomeTexts {
   endBody: string;
   create: string;
   small: string;
+  missing: { title: string; body: string; samples: string; home: string };
   builtWith: string;
   loginTitle: string;
   loginBody: string;
@@ -146,6 +147,7 @@ const en: HomeTexts = {
   endBody: 'Start with its temperature file. Create an account only when you want to save and seal the case.',
   create: 'Create an account',
   small: 'Reefer Witness organizes evidence and prepares drafts under Chilean law. It does not prove what caused the damage and is not legal advice.',
+  missing: { title: 'We could not find that page', body: 'Check the address. If it ends with a container number, it must be one of the examples: your own containers open from “Analyze”.', samples: 'See the examples', home: 'Go to the front page' },
   builtWith: 'Built with AWS Amplify.',
   loginTitle: 'Your containers and cases',
   loginBody: 'Sign in to open your sealed cases, search them by alert and share them.',
@@ -232,6 +234,7 @@ const es: HomeTexts = {
   endBody: 'Empieza con su archivo de temperatura. Crea una cuenta solo cuando quieras guardar y sellar el caso.',
   create: 'Crear una cuenta',
   small: 'Reefer Witness ordena evidencia y prepara borradores según la ley chilena. No prueba qué causó el daño ni es asesoría legal.',
+  missing: { title: 'No encontramos esa página', body: 'Revisa la dirección. Si termina en un número de contenedor, debe ser uno de los ejemplos: los tuyos se abren desde «Analizar».', samples: 'Ver los ejemplos', home: 'Ir a la portada' },
   builtWith: 'Desarrollada con AWS Amplify.',
   loginTitle: 'Tus contenedores y casos',
   loginBody: 'Ingresa para abrir tus casos sellados, buscarlos por alerta y compartirlos.',

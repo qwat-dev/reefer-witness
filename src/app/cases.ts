@@ -5,7 +5,7 @@ import type { FleetItem } from './finder.ts';
 import { certainHolidays } from './holidays.ts';
 import type { PaperProblem, Papers } from './papers.ts';
 import type { Cargo } from './products.ts';
-import { deliveryOf, featured, record, trips } from './trips.ts';
+import { deliveryOf, featured, recent, record, trips } from './trips.ts';
 import type { Trip } from './trips.ts';
 
 export interface Milestone {
@@ -65,10 +65,14 @@ export function buildSample(trip: Trip): DemoCase {
   };
 }
 
+const opened = Date.now();
+/** The four told step by step always ended in the last days, so their deadlines are still running. The rest keep their season. */
+const current: Trip[] = trips.map((t) => recent(t, opened, featured.includes(t) ? 1 : 52));
+
 const built = new Map<string, DemoCase>();
 /** The readings are generated the first time someone opens the container. */
 export function sampleCase(id: string): DemoCase | null {
-  const trip = trips.find((t) => t.id === id);
+  const trip = current.find((t) => t.id === id);
   if (!trip) return null;
   let sample = built.get(id);
   if (!sample) built.set(id, (sample = buildSample(trip)));
@@ -76,7 +80,7 @@ export function sampleCase(id: string): DemoCase | null {
 }
 
 /** Every sample container, without its readings. */
-export const sampleFleet: FleetItem[] = trips.map((t) => {
+export const sampleFleet: FleetItem[] = current.map((t) => {
   const { container, booking, billOfLading, vessel } = t.papers.references;
   return {
     id: t.id, container, booking, billOfLading, vessel,
@@ -87,7 +91,7 @@ export const sampleFleet: FleetItem[] = trips.map((t) => {
 
 /** Lets anyone try the form without files of their own. */
 export function sampleFiles() {
-  const trip = featured[0]!;
+  const trip = current[0]!;
   const { cargoCsv, containerCsv, legs, thresholds } = record(trip);
   return { cargo: cargoCsv, container: containerCsv, legs, thresholds, product: trip.product, from: trip.from, to: trip.to, papers: trip.papers };
 }

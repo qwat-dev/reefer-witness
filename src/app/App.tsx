@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Account } from './Account.tsx';
-import { HOME, LOGIN, OWN, SIGNUP, pathOf, readPlace, rememberedLang, rememberLang } from './address.ts';
+import { HOME, LOGIN, MISSING, OWN, SIGNUP, pathOf, readPlace, rememberedLang, rememberLang } from './address.ts';
 import type { PageId } from './address.ts';
 import { currentUser, hasBackend } from './backend.ts';
 import type { User } from './backend.ts';
@@ -62,6 +62,8 @@ export function App() {
 
   useEffect(() => {
     // Old addresses become the short ones. A section such as "#notice" stays.
+    // An unknown one stays too, so the person can correct it.
+    if (page === MISSING && !token) return;
     history.replaceState(null, '', token ? `/shared#${token}` : `${pathOf(page, sampleFleet)}${location.hash}`);
   }, [page, token]);
 
@@ -73,7 +75,7 @@ export function App() {
     document.documentElement.dataset.side = token || entering ? 'exporter' : side;
   }, [side, token, entering]);
   useEffect(() => {
-    const name = shipment ? shipment.papers.references.container : page === OWN ? h.nav.analyze : entering ? h.nav.login : '';
+    const name = shipment ? shipment.papers.references.container : page === OWN ? h.nav.analyze : page === MISSING ? h.missing.title : entering ? h.nav.login : '';
     document.title = name && !token ? `${name} – Reefer Witness` : 'Reefer Witness';
   }, [shipment, page, token, h]);
 
@@ -123,6 +125,18 @@ export function App() {
 
       {token ? <main><Shared token={token} lang={lang} /></main> : <>
       {page === HOME && <main><Home side={side} onSide={onSide} f={f} Go={Go} /></main>}
+      {page === MISSING && (
+        <main>
+          <div className="own-head">
+            <h1>{h.missing.title}</h1>
+            <p>{h.missing.body}</p>
+            <div className="actions">
+              <Go to={sampleFleet[0]!.id} className="solid">{h.missing.samples}</Go>
+              <Go to={HOME} className="outline">{h.missing.home}</Go>
+            </div>
+          </div>
+        </main>
+      )}
       {entering && (
         <main className="login">
           <div>

@@ -70,6 +70,7 @@ Each Amplify environment has its own database. The repository holds the structur
 | `/analyze` | A person's own container and saved cases |
 | `/login`, `/signup` | Account |
 | `/shared#<token>` | A sealed case opened from a link |
+| Anything else | A page that says it was not found |
 
 `spa_fallback` in `amplify.jsonc` serves the app on all of them. The first addresses, such as `/?case=own`, still work.
 
@@ -89,6 +90,8 @@ Today the container's log is uploaded as a file. Some carriers also deliver it t
 
 ## Decisions
 
+**The samples move with the calendar.** `recent` in `trips.ts` shifts each one by whole weeks when the page opens: the four featured ones by one week at a time, so that their deadlines are running, and the rest by 52, so that they keep their season and never lie in the future. The files in `cases/` keep their original dates.
+
 **Sample alerts are declared, then proven.** The list must not generate 364 trips to show their alerts, so each trip declares its own. A test generates every one and fails if the engine finds anything else.
 
 **The alerts of a saved case come from the browser.** They only help its owner search. The evidence is the sealed files, and a shared link never includes the alerts.
@@ -97,7 +100,7 @@ Today the container's log is uploaded as a file. Some carriers also deliver it t
 
 **Sealing in the database.** A date set by the browser proves nothing, because its owner can change it.
 
-**Ambiguous dates are refused.** Confusing 3 April with 4 March could move a failure from one party's custody to the other's.
+**Ambiguous dates are never guessed.** A file proves its own order when some day is above 12. Otherwise the person chooses, and the choice is saved with the case. Confusing 3 April with 4 March could move a failure from one party's custody to the other's.
 
 **Defrost cycles are recognized by their rhythm.** Rises of 1.5 °C or more that end within two hours count only if they repeat at a regular interval. The chart marks them and never hides a reading.
 

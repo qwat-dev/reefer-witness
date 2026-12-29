@@ -5,6 +5,8 @@ export const HOME = 'home';
 export const OWN = 'own';
 export const LOGIN = 'login';
 export const SIGNUP = 'signup';
+/** An address that belongs to no page. */
+export const MISSING = 'missing';
 const PAGES: Record<string, string> = { '/': HOME, '/analyze': OWN, '/login': LOGIN, '/signup': SIGNUP };
 
 /** A page, or the id of a container. */
@@ -22,7 +24,7 @@ export function readPlace(pathname: string, search: string, fleet: FleetItem[]):
   const path = `/${pathname.replace(/^\/+|\/+$/g, '')}`;
   const old = path === '/' ? q.get('case') : null;
   const container = fleet.find((i) => (old === null ? `/${i.container}` === path.toUpperCase() : i.id === old));
-  return { page: old === OWN ? OWN : (container?.id ?? PAGES[path.toLowerCase()] ?? HOME), lang: q.get('lang'), side: q.get('side') };
+  return { page: old === OWN ? OWN : (container?.id ?? PAGES[path.toLowerCase()] ?? MISSING), lang: q.get('lang'), side: q.get('side') };
 }
 
 export function pathOf(page: PageId, fleet: FleetItem[]): string {

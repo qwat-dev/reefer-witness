@@ -6,7 +6,7 @@ import { buildSample, sampleFleet } from '../src/app/cases.ts';
 import { choices, choose, hasAlert, hasText, inCascade, NO_CASCADE } from '../src/app/finder.ts';
 import { validContainerNumber } from '../src/app/papers.ts';
 import { PRODUCT_IDS } from '../src/app/products.ts';
-import { trips } from '../src/app/trips.ts';
+import { deliveryOf, featured, recent, trips } from '../src/app/trips.ts';
 
 test('every product has ten containers without alerts and three with them', () => {
   for (const product of PRODUCT_IDS) {
@@ -59,5 +59,22 @@ test('addresses name the container, and the first ones still work', () => {
   assert.equal(readPlace('/login', '?token=x', sampleFleet).page, 'login');
   for (const page of ['home', 'own', 'login', 'signup', 'cherries-05']) assert.equal(readPlace(pathOf(page, sampleFleet), '', sampleFleet).page, page);
   assert.equal(readPlace('/', '?case=own', sampleFleet).page, 'own');
-  assert.equal(readPlace('/nothing', '', sampleFleet).page, 'home');
+  assert.equal(readPlace('/nothing', '', sampleFleet).page, 'missing');
+});
+
+test('the featured trips always ended in the last days, and only their dates change', () => {
+  const DAY = 86_400_000;
+  for (const now of ['2026-12-29T17:00Z', '2027-02-01T03:00Z', '2027-02-22T23:59Z', '2028-02-29T12:00Z'].map((d) => Date.parse(d))) {
+    for (const trip of featured) {
+      const moved = recent(trip, now, 1);
+      const ago = (now - deliveryOf(moved)) / DAY;
+      assert.ok(ago >= 1 && ago < 8, `${trip.id} ${ago}`);
+      const { deadlines, analysis } = buildSample(moved);
+      assert.ok(Date.parse(deadlines.hidden) > now, 'non-visible damage can still be notified');
+      assert.deepEqual(analysis.findings.map((f) => f.code), buildSample(trip).analysis.findings.map((f) => f.code));
+      const gap = (t: typeof trip) => Date.parse(t.papers.documents.billOfLading!.date) - t.start;
+      assert.equal(gap(moved), gap(trip));
+    }
+    for (const trip of trips) assert.ok(deliveryOf(recent(trip, now, 52)) < now, trip.id);
+  }
 });

@@ -1,13 +1,13 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
-import { csvHeaders } from '../engine/index.ts';
+import { csvHeaders, dateOrderOf } from '../engine/index.ts';
 import { Account } from './Account.tsx';
 import { alertsOf } from './alerts.ts';
 import { BackendError, hasBackend, openCase, saveCase } from './backend.ts';
 import type { BackendProblem, SavedCaseFiles, User } from './backend.ts';
 import { sampleFiles } from './cases.ts';
 import type { DemoCase } from './cases.ts';
-import { buildOwnCase, decodeFile, guessColumns, MAX_FILE_BYTES, OwnCaseError } from './own.ts';
+import { buildOwnCase, decodeFile, guessColumns, MAX_FILE_BYTES, OwnCaseError, withDateOrder } from './own.ts';
 import type { Columns, DateField, FileField, Original, OwnDetails } from './own.ts';
 import { claimTexts } from './claimText.ts';
 import { sha256Hex } from './hash.ts';
@@ -71,10 +71,11 @@ function sampleDraft(): Draft {
   const { cargo, container, papers, legs, thresholds, product, from, to } = sampleFiles();
   const [packhouse, port, sea] = legs;
   const local = (iso: string) => iso.slice(0, 16);
+  const after = (hours: number) => new Date(Date.parse(packhouse!.start) + hours * 3_600_000).toISOString().slice(0, 16);
   return {
     product, productName: '', from, to, offset: 'Z',
     // The promised dates are invented, like the rest of the sample.
-    dates: { loaded: local(packhouse!.start), handover: local(port!.start), sailed: local(sea!.start), delivered: local(sea!.end), plannedSailing: '2026-11-21T12:00', planned: '2026-12-11T20:00' },
+    dates: { loaded: local(packhouse!.start), handover: local(port!.start), sailed: local(sea!.start), delivered: local(sea!.end), plannedSailing: after(28), planned: after(516) },
     transit: '20',
     papers,
     setpoint: String(thresholds.setpointC), tolerance: String(thresholds.toleranceC),
@@ -140,6 +141,7 @@ function FileInput({ field, file, onFile, onError, o }: {
     onFile(file);
   }
   const headers = file ? csvHeaders(file.text) : [];
+  const order = useMemo(() => (file ? dateOrderOf(file.text, file.columns.timeColumn) : null), [file]);
   const setColumns = (change: Partial<Columns>) => file && onFile({ ...file, columns: { ...file.columns, ...change } });
   return (
     <div className="file">
@@ -153,8 +155,19 @@ function FileInput({ field, file, onFile, onError, o }: {
       {file && (
         <div className="fields three">
           <Field label={o.timeColumn}>
-            {(fid) => <select id={fid} value={file.columns.timeColumn} onChange={(e) => setColumns({ timeColumn: e.target.value })}>{headers.map((h, i) => <option key={i}>{h}</option>)}</select>}
+            {(fid) => <select id={fid} value={file.columns.timeColumn} onChange={(e) => onFile({ ...file, columns: withDateOrder(file.text, { ...file.columns, timeColumn: e.target.value }) })}>{headers.map((h, i) => <option key={i}>{h}</option>)}</select>}
           </Field>
+          {order !== null && (
+            <Field label={o.dateOrder}>
+              {(fid) => (
+                <select id={fid} value={file.columns.dateOrder ?? ''} onChange={(e) => setColumns({ dateOrder: e.target.value as 'dmy' | 'mdy' })}>
+                  {file.columns.dateOrder === undefined && <option value="">{o.chooseOrder}</option>}
+                  <option value="dmy">{o.dayFirst}</option>
+                  <option value="mdy">{o.monthFirst}</option>
+                </select>
+              )}
+            </Field>
+          )}
           <Field label={o.tempColumn}>
             {(fid) => <select id={fid} value={file.columns.tempColumn} onChange={(e) => setColumns({ tempColumn: e.target.value })}>{headers.map((h, i) => <option key={i}>{h}</option>)}</select>}
           </Field>

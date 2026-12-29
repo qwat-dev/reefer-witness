@@ -18,6 +18,10 @@ export interface OwnTexts {
   noFile: string;
   remove: string;
   timeColumn: string;
+  dateOrder: string;
+  chooseOrder: string;
+  dayFirst: string;
+  monthFirst: string;
   tempColumn: string;
   unit: string;
   trip: string;
@@ -115,7 +119,8 @@ const enDates: Record<DateField, string> = {
 const enCsv = (file: string, { problem, line, value }: CsvError) =>
   `In the ${file}${line === null ? '' : `, line ${line}`}: ${
     { EMPTY: 'there are no readings.', COLUMN_MISSING: `there is no column “${value}”.`, NOT_A_TEMPERATURE: `“${value}” is not a temperature.`,
-      NOT_A_TIME: `“${value}” is not a date the app can read safely. Use year-month-day, such as 2026-12-15 08:30.`,
+      NOT_A_TIME: `“${value}” is not a date and time the app can read. Check the column and the date format. The safest is year-month-day, such as 2026-12-15 08:30.`,
+      AMBIGUOUS_DATE: `“${value}” may start with the day or with the month, and nothing in the file proves which. Choose the date format next to that file.`,
       REPEATED_TIME: `two different temperatures share the time “${value}”.` }[problem]}`;
 
 const en: OwnTexts = {
@@ -129,6 +134,10 @@ const en: OwnTexts = {
   noFile: 'Choose a file',
   remove: 'Remove file',
   timeColumn: 'Time column',
+  dateOrder: 'Date format',
+  chooseOrder: 'Day or month first?',
+  dayFirst: 'Day/month/year',
+  monthFirst: 'Month/day/year',
   tempColumn: 'Temperature column',
   unit: 'Unit',
   trip: 'Trip',
@@ -267,7 +276,8 @@ const esDates: Record<DateField, string> = {
 const esCsv = (file: string, { problem, line, value }: CsvError) =>
   `En ${file}${line === null ? '' : `, línea ${line}`}: ${
     { EMPTY: 'no hay lecturas.', COLUMN_MISSING: `no existe la columna «${value}».`, NOT_A_TEMPERATURE: `«${value}» no es una temperatura.`,
-      NOT_A_TIME: `«${value}» no es una fecha que la app pueda leer sin riesgo. Usa año-mes-día, como 2026-12-15 08:30.`,
+      NOT_A_TIME: `«${value}» no es una fecha con hora que la app pueda leer. Revisa la columna y el formato de fecha. Lo más seguro es año-mes-día, como 2026-12-15 08:30.`,
+      AMBIGUOUS_DATE: `«${value}» puede empezar por el día o por el mes, y nada en el archivo lo aclara. Elige el formato de fecha junto a ese archivo.`,
       REPEATED_TIME: `dos temperaturas distintas comparten la hora «${value}».` }[problem]}`;
 
 const es: OwnTexts = {
@@ -281,6 +291,10 @@ const es: OwnTexts = {
   noFile: 'Elegir un archivo',
   remove: 'Quitar archivo',
   timeColumn: 'Columna de hora',
+  dateOrder: 'Formato de fecha',
+  chooseOrder: '¿Día o mes primero?',
+  dayFirst: 'Día/mes/año',
+  monthFirst: 'Mes/día/año',
   tempColumn: 'Columna de temperatura',
   unit: 'Unidad',
   trip: 'Viaje',

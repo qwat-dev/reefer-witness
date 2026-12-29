@@ -49,7 +49,7 @@ test('each problem names what to correct', () => {
   assert.deepEqual(problem({ setpointC: NaN }), { code: 'LIMITS' });
   assert.deepEqual(problem({ loaded: '2025-11-20T08:00', handover: '2025-11-21T08:00', sailed: '2025-11-22T20:00', delivered: '2025-12-15T20:00' }), { code: 'OUTSIDE_TRIP', field: 'cargo' });
   const csv = problem({}, 'timestamp,temperature_c\n03/04/2026 10:00,1\n');
-  assert.ok(csv?.code === 'CSV' && csv.error.problem === 'NOT_A_TIME' && csv.error.line === 2);
+  assert.ok(csv?.code === 'CSV' && csv.error.problem === 'AMBIGUOUS_DATE' && csv.error.line === 2);
 });
 
 test('the notice period starts on the local day of delivery', () => {
@@ -128,4 +128,17 @@ test('each product has a name in both languages and a sensible reference', () =>
 
 test('the sample containers have valid check digits', () => {
   for (const number of ['RWSU4829157', 'RWSU6130472', 'RWSU2705861', 'RWSU9053214']) assert.ok(validContainerNumber(number), number);
+});
+
+test('a file with the day first gives the same analysis, and asks when it cannot tell', () => {
+  const turn = (text: string) => text.replace(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})[^,]*/gm, '$3/$2/$1 $4');
+  const csv = turn(cargo);
+  assert.equal(guessColumns(csv).dateOrder, 'dmy');
+  const { analysis } = buildOwnCase({ ...details, cargo: guessColumns(csv) }, csv, container);
+  assert.deepEqual(analysis, buildOwnCase(details, cargo, container).analysis);
+  const early = csv.split('\n').filter((l, i) => i === 0 || /^0[1-9]\/12/.test(l)).join('\n');
+  assert.equal(guessColumns(early).dateOrder, undefined);
+  const asked = problem({ cargo: guessColumns(early) }, early);
+  assert.ok(asked?.code === 'CSV' && asked.error.problem === 'AMBIGUOUS_DATE');
+  assert.equal(problem({ cargo: { ...guessColumns(early), dateOrder: 'dmy' } }, early), null);
 });
