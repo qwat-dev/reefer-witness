@@ -5,6 +5,8 @@
 
 # Reefer Witness
 
+*One trip. Two records. Who had the cargo when it warmed up?*
+
 **Technical cold chain evidence for exporters, carriers and insurers.**
 
 When a container of food arrives warm or late, the exporter has very little time: under Chilean law, written notice of visible damage is due by the next working day. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, shows what each side would check in the evidence, and drafts the notice to the carrier.

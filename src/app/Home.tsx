@@ -23,7 +23,10 @@ export function Home({ side, onSide, f, Go }: { side: Side; onSide: (side: Side)
   return (
     <div className="home">
       <section className="hero">
-        <h1>{h.title}</h1>
+        <div>
+          <p className="hook">{h.hook}</p>
+          <h1>{h.title}</h1>
+        </div>
         <div>
           <p className="lead">{h.lead}</p>
           <div className="actions">

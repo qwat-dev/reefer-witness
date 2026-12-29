@@ -27,6 +27,7 @@ export interface ProofTexts {
 
 interface HomeTexts {
   nav: { samples: string; analyze: string; login: string; mine: string; menu: string };
+  hook: string;
   title: string;
   lead: string;
   start: string;
@@ -69,6 +70,7 @@ interface HomeTexts {
 
 const en: HomeTexts = {
   nav: { samples: 'Examples', analyze: 'Analyze', login: 'Sign in', mine: 'My containers', menu: 'Main' },
+  hook: 'One trip. Two records. Who had the cargo when it warmed up?',
   title: 'Technical cold chain evidence for exporters, carriers and insurers',
   lead: 'Compare the cargo recorder with the container’s log, identify temperature deviations or data gaps, and produce a technical report that can be verified.',
   start: 'Analyze a container',
@@ -156,6 +158,7 @@ const en: HomeTexts = {
 
 const es: HomeTexts = {
   nav: { samples: 'Ejemplos', analyze: 'Analizar', login: 'Ingresar', mine: 'Mis contenedores', menu: 'Principal' },
+  hook: 'Un viaje. Dos registros. ¿Quién tenía la carga cuando se calentó?',
   title: 'Evidencia técnica de cadena de frío para exportadores, navieras y aseguradoras',
   lead: 'Compara el sensor de carga con el registro del contenedor, identifica quiebres térmicos o brechas de datos, y genera un informe técnico verificable.',
   start: 'Analizar un contenedor',

@@ -450,6 +450,7 @@ a.outline, a.link { color: inherit; }
 .home section p { max-width: 64ch; }
 .home h2 + p { margin-top: 12px; color: var(--muted); }
 .home .hero { margin-top: clamp(28px, 4.5vw, 68px); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px clamp(36px, 5vw, 88px); align-items: end; }
+.home .hero .hook { margin-bottom: 16px; font-size: clamp(1.1rem, 1.6vw, 1.4rem); line-height: 1.35; font-weight: 620; color: var(--cargo); text-wrap: balance; }
 .hero h1 { font-size: clamp(1.9rem, 4vw, 3.6rem); line-height: 1.05; }
 .hero .actions { margin-top: 26px; }
 .hero .help { margin-top: 14px; }
