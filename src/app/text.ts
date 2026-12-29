@@ -1,6 +1,7 @@
 import type { Custodian, Finding, FindingCode } from '../engine/index.ts';
 import type { Source } from '../feeds/messages.ts';
 import type { EventKind } from '../feeds/watch.ts';
+import type { Milestone } from './cases.ts';
 import { cargoName } from './products.ts';
 import type { Cargo } from './products.ts';
 import type { Verdict } from './verdict.ts';
@@ -32,7 +33,11 @@ export interface Texts {
   stripHelp: string;
   cargo: string;
   container: string;
-  allowed: string;
+  supply: string;
+  setpoint: string;
+  defrost: string;
+  milestones: Record<Milestone['id'], string>;
+  metrics: Record<'title' | 'out' | 'degreeHours' | 'highest' | 'gap', string>;
   source: Record<'chilled' | 'frozen', string>;
   noData: string;
   wholeTrip: string;
@@ -102,10 +107,10 @@ const en: Texts = {
       clean: () => 'The cargo stayed in range for the whole trip',
     },
     carrier: {
-      holds: (w) => `Our own log shows the container warmed up ${w}`,
-      contested: () => 'Your recorder and our container tell different stories',
-      weak: () => 'The cargo was already too warm before we received it',
-      late: () => 'The ship was late, but the cold chain never broke',
+      holds: (w) => `The container’s log also shows a rise ${w}`,
+      contested: () => 'The cargo recorder and the container’s log do not agree',
+      weak: () => 'The cargo was out of range before the carrier received it',
+      late: () => 'The delivery was late, and the cold chain held',
       clean: () => 'The records show no temperature failure',
     },
   },
@@ -120,15 +125,19 @@ const en: Texts = {
   strip: 'Temperature during the trip',
   stripHelp: 'Use the left and right arrow keys to move through the readings.',
   cargo: 'Cargo recorder',
-  container: 'Container return air',
-  allowed: 'Allowed range',
+  container: 'Return air',
+  supply: 'Supply air',
+  setpoint: 'Set point / allowed range',
+  defrost: 'Defrost cycles',
+  milestones: { gateIn: 'Gate-in', loaded: 'Loading', discharged: 'Discharge', gateOut: 'Gate-out' },
+  metrics: { title: 'Key figures', out: 'Time out of range', degreeHours: 'Accumulated degree-hours', highest: 'Highest temperature', gap: 'Data gap' },
   source: { chilled: 'Limits published by the USDA (Handbook 669)', frozen: 'Limit of the Codex Alimentarius (CAC/RCP 8-1976)' },
   noData: 'No data',
   wholeTrip: 'Show whole trip',
   ignored: (h) => `Peaks shorter than ${h}, such as defrost cycles, are ignored.`,
   utc: 'Times in UTC',
-  against: { exporter: 'What weakens your claim', carrier: 'What the carrier will argue' },
-  supports: { exporter: 'What supports your claim', carrier: 'What the carrier cannot easily deny' },
+  against: { exporter: 'Points to resolve', carrier: 'Technical observations' },
+  supports: { exporter: 'What supports the claim', carrier: 'What the records establish' },
   nothingAgainst: 'These records contain no contradiction or missing data.',
   nothingSupports: 'Nothing in the container’s log backs this claim.',
   weight: { high: 'Serious', medium: 'Moderate', low: 'Minor' },
@@ -138,47 +147,47 @@ const en: Texts = {
         title: 'No cooling failure while the carrier had the cargo',
         body: v.late ? 'Base the claim on the delay. A claim for lost cold would contradict your own recorder.' : 'Before filing, look for another cause, such as ventilation or packing.',
       },
-      carrier: { title: '“Nothing went wrong on our watch”', body: 'The cargo recorder stayed in range from handover to delivery.' },
+      carrier: { title: 'No deviation in the carrier’s custody', body: 'The cargo recorder stayed in range from handover to delivery.' },
     }),
     EXCURSION_BEFORE_HANDOVER: (v) => ({
       exporter: { title: 'Out of range before handover', body: `It lasted ${v.hours} and peaked at ${v.peak}. Collect the cooling or freezing records and the product temperatures taken at loading.` },
-      carrier: { title: '“You gave us cargo that was too warm”', body: `The recorder shows ${v.hours} out of range, with a peak of ${v.peak}, before we received the cargo.` },
+      carrier: { title: 'The deviation came before the carrier’s custody', body: `The recorder shows ${v.hours} out of range, with a peak of ${v.peak}, before the carrier received the cargo.` },
     }),
     OUT_OF_RANGE_AT_HANDOVER: (v) => ({
       exporter: { title: 'Out of range at handover', body: `The first reading was ${v.temp} against a set point of ${v.set}. Look for a loading inspection that explains it.` },
-      carrier: { title: '“It was out of range when we received it”', body: `The first reading in our custody was ${v.temp}. The set point was ${v.set}.` },
+      carrier: { title: 'Out of range on receipt', body: `The first reading in the carrier’s custody was ${v.temp}. The set point was ${v.set}.` },
     }),
     CONTAINER_CONTRADICTS_CARGO: (v) => ({
       exporter: { title: 'The container’s log looks normal', body: 'The two sensors measure different places. Collect the recorder’s position, its calibration certificate and the product temperatures on arrival.' },
-      carrier: { title: '“Our container worked the whole time”', body: `Your recorder reached ${v.peak}, but the return air shows no lasting rise during those ${v.hours}.` },
+      carrier: { title: 'The return air shows no lasting rise', body: `The cargo recorder reached ${v.peak} and the return air did not follow it during those ${v.hours}. Check the recorder’s position and calibration.` },
     }),
     CONTAINER_DATA_MISSING: () => ({
       exporter: { title: 'The container’s log is missing here', body: 'Ask the carrier in writing for the complete download from the container.' },
-      carrier: { title: '“You only have your own recorder”', body: 'No container reading covers this rise, so nothing else confirms it.' },
+      carrier: { title: 'Only one record covers this rise', body: 'No container reading covers it, so it lacks independent confirmation.' },
     }),
     CARGO_DATA_GAP: (v) => ({
       exporter: { title: `The cargo recorder is silent for ${v.hours}`, body: 'Ask the recorder’s maker for the original file, and use the container’s log for that period.' },
-      carrier: { title: '“Your recorder has a hole in it”', body: `There are ${v.hours} without readings. We will question the rest of the file too.` },
+      carrier: { title: 'Gap in the cargo recorder', body: `There are ${v.hours} without readings. The file proves nothing about that period.` },
     }),
     CARGO_COVERAGE_INCOMPLETE: (v) => ({
       exporter: { title: `The recorder does not cover ${v.hours}`, body: 'Explain when it was switched on or removed, and who did it.' },
-      carrier: { title: '“Your recorder missed part of the trip”', body: `There are ${v.hours} in our custody that it never recorded.` },
+      carrier: { title: 'The recorder does not cover the whole custody', body: `There are ${v.hours} of the carrier’s custody without readings.` },
     }),
     CONTAINER_CONFIRMS_CARGO: (v) => ({
       exporter: { title: 'Two independent records agree', body: `The container’s return air also left the range while the cargo reached ${v.peak}. Ask for the full download and the alarm history.` },
-      carrier: { title: 'The container’s log shows the same rise', body: 'Expect the argument to move from whether it happened to what caused it.' },
+      carrier: { title: 'The container’s log shows the same rise', body: 'The deviation is established. What remains is to determine its cause.' },
     }),
     DEPARTED_LATE: (v) => ({
       exporter: { title: `The ship left ${v.days} after the booked date`, body: 'The bill of lading, with its on-board date, proves the departure. The booking proves the date you were promised.' },
-      carrier: { title: `We sailed ${v.days} late`, body: 'Expect us to cite weather, port congestion or a clause that allows schedule changes. Ask for the cause in writing.' },
+      carrier: { title: `The ship sailed ${v.days} late`, body: 'Document the cause, such as weather or port congestion, and the clause that governs schedule changes.' },
     }),
     HANDED_OVER_LATE: (v) => ({
       exporter: { title: 'You handed over the cargo after the booked departure', body: `It was ${v.days} later. Look for the notice that changed the departure or the delivery window.` },
-      carrier: { title: '“Your cargo was not here when we were due to sail”', body: `We received it ${v.days} after the booked departure.` },
+      carrier: { title: 'The cargo was received after the booked departure', body: `It was received ${v.days} later.` },
     }),
     TRANSIT_EXCEEDED: (v) => ({
       exporter: { title: `The trip took ${v.days} longer than the contract allows`, body: 'Under article 985 of the Commercial Code, there is delay when delivery passes the agreed time. Show the clause and the loss it caused.' },
-      carrier: { title: `The trip ran ${v.days} over the agreed transit`, body: 'Expect the argument to be whether that transit was a commitment or only an estimate.' },
+      carrier: { title: `The trip ran ${v.days} over the agreed transit`, body: 'Check whether that transit was a commitment or an estimate.' },
     }),
     EXCURSION_IN_EXTRA_TIME: (v) => ({
       exporter: { title: 'The cooling failed during the extra days', body: `The cargo spent ${v.hours} out of range after it should have arrived, with a peak of ${v.peak}. Claim the delay and the cooling failure together.` },
@@ -186,7 +195,7 @@ const en: Texts = {
     }),
     DELIVERED_LATE: (v) => ({
       exporter: { title: `Delivered ${v.days} late`, body: 'Collect the booking with its announced transit time, the arrival notice, and the sale prices before and after that date.' },
-      carrier: { title: `The ship arrived ${v.days} late`, body: 'The date is on record. Expect the argument to be about the cause, the contract terms and the limits of liability.' },
+      carrier: { title: `The ship arrived ${v.days} late`, body: 'The date is on record. What remains is the cause, the contract terms and the limits of liability.' },
     }),
   },
   custody: 'Who held the cargo',
@@ -200,7 +209,7 @@ const en: Texts = {
   deadlineNote: (d) => `Counted from delivery on ${d}. Chilean public holidays are taken into account. Commercial Code, article 1027. Confirm which law governs your contract.`,
   readings: 'Readings as a table',
   readingsNote: (s, t) => `Showing ${s} of ${t} moments in this part of the trip.`,
-  time: 'Time (UTC)',
+  time: 'Date and time (UTC)',
   footer: 'These shipments are invented. Their temperature limits are the ones published for each food; your contract may set others. Reefer Witness shows when temperatures left the range. It does not prove what caused the damage, and it is not legal advice.',
   replay: 'Replay the trip',
   pause: 'Pause',
@@ -258,10 +267,10 @@ const es: Texts = {
       clean: () => 'La carga se mantuvo en rango todo el viaje',
     },
     carrier: {
-      holds: (w) => `Nuestro propio registro muestra que el contenedor se calentó ${w}`,
-      contested: () => 'Tu sensor y nuestro contenedor cuentan historias distintas',
-      weak: () => 'La carga ya venía sin el frío necesario antes de que la recibiéramos',
-      late: () => 'El barco se atrasó, pero la cadena de frío nunca se cortó',
+      holds: (w) => `El registro del contenedor también muestra un alza ${w}`,
+      contested: () => 'El sensor de la carga y el registro del contenedor no coinciden',
+      weak: () => 'La carga estaba fuera de rango antes de que la naviera la recibiera',
+      late: () => 'La entrega se atrasó y la cadena de frío se mantuvo',
       clean: () => 'Los registros no muestran fallas de temperatura',
     },
   },
@@ -276,15 +285,19 @@ const es: Texts = {
   strip: 'Temperatura durante el viaje',
   stripHelp: 'Usa las flechas izquierda y derecha para recorrer las lecturas.',
   cargo: 'Sensor de la carga',
-  container: 'Aire de retorno del contenedor',
-  allowed: 'Rango permitido',
+  container: 'Aire de retorno (Return Air)',
+  supply: 'Aire de impulsión (Supply Air)',
+  setpoint: 'Setpoint / Rango permitido',
+  defrost: 'Ciclos de desescarche',
+  milestones: { gateIn: 'Gate-in', loaded: 'Embarque', discharged: 'Descarga', gateOut: 'Gate-out' },
+  metrics: { title: 'Cifras clave', out: 'Tiempo fuera de rango', degreeHours: 'Grados-hora acumulados', highest: 'Máx. temperatura', gap: 'Brecha de datos' },
   source: { chilled: 'Límites publicados por el USDA (manual 669)', frozen: 'Límite del Codex Alimentarius (CAC/RCP 8-1976)' },
   noData: 'Sin datos',
   wholeTrip: 'Ver todo el viaje',
-  ignored: (h) => `Se ignoran los picos de menos de ${h}, como los ciclos de deshielo.`,
+  ignored: (h) => `Se ignoran los picos de menos de ${h}, como los ciclos de desescarche.`,
   utc: 'Horas en UTC',
-  against: { exporter: 'Lo que debilita tu reclamo', carrier: 'Lo que alegará la naviera' },
-  supports: { exporter: 'Lo que respalda tu reclamo', carrier: 'Lo que la naviera no puede negar fácilmente' },
+  against: { exporter: 'Puntos por resolver', carrier: 'Observaciones técnicas' },
+  supports: { exporter: 'Lo que respalda el reclamo', carrier: 'Lo que acreditan los registros' },
   nothingAgainst: 'Estos registros no tienen contradicciones ni datos faltantes.',
   nothingSupports: 'Nada en el registro del contenedor respalda este reclamo.',
   weight: { high: 'Grave', medium: 'Moderado', low: 'Menor' },
@@ -294,47 +307,47 @@ const es: Texts = {
         title: 'El frío no falló mientras la naviera tuvo la carga',
         body: v.late ? 'Basa el reclamo en el atraso. Alegar una pérdida de frío contradiría a tu propio sensor.' : 'Antes de reclamar, busca otra causa, como ventilación o embalaje.',
       },
-      carrier: { title: '«Con nosotros no falló nada»', body: 'El sensor de la carga se mantuvo en rango desde la recepción hasta la entrega.' },
+      carrier: { title: 'Sin desviaciones bajo custodia de la naviera', body: 'El sensor de la carga se mantuvo en rango desde la recepción hasta la entrega.' },
     }),
     EXCURSION_BEFORE_HANDOVER: (v) => ({
       exporter: { title: 'Fuera de rango antes de la entrega a la naviera', body: `Duró ${v.hours} y llegó a ${v.peak}. Reúne los registros de enfriado o congelado y las temperaturas del producto al cargar.` },
-      carrier: { title: '«Nos entregaron la carga sin el frío necesario»', body: `El sensor muestra ${v.hours} fuera de rango, con un máximo de ${v.peak}, antes de que recibiéramos la carga.` },
+      carrier: { title: 'La desviación es anterior a la custodia de la naviera', body: `El sensor muestra ${v.hours} fuera de rango, con un máximo de ${v.peak}, antes de que la naviera recibiera la carga.` },
     }),
     OUT_OF_RANGE_AT_HANDOVER: (v) => ({
       exporter: { title: 'Fuera de rango al entregarla a la naviera', body: `La primera lectura fue de ${v.temp}, con una consigna de ${v.set}. Busca una inspección de carga que lo explique.` },
-      carrier: { title: '«Venía fuera de rango cuando la recibimos»', body: `La primera lectura bajo nuestra custodia fue de ${v.temp}. La consigna era de ${v.set}.` },
+      carrier: { title: 'Fuera de rango al momento de la recepción', body: `La primera lectura bajo custodia de la naviera fue de ${v.temp}. La consigna era de ${v.set}.` },
     }),
     CONTAINER_CONTRADICTS_CARGO: (v) => ({
       exporter: { title: 'El registro del contenedor se ve normal', body: 'Los dos sensores miden lugares distintos. Reúne la ubicación del sensor, su certificado de calibración y las temperaturas del producto al llegar.' },
-      carrier: { title: '«Nuestro contenedor funcionó siempre»', body: `Tu sensor llegó a ${v.peak}, pero el aire de retorno no muestra un alza sostenida en esas ${v.hours}.` },
+      carrier: { title: 'El aire de retorno no muestra un alza sostenida', body: `El sensor de la carga llegó a ${v.peak} y el aire de retorno no lo acompañó en esas ${v.hours}. Revisa la ubicación y la calibración del sensor.` },
     }),
     CONTAINER_DATA_MISSING: () => ({
       exporter: { title: 'Aquí falta el registro del contenedor', body: 'Pide por escrito a la naviera la descarga completa del contenedor.' },
-      carrier: { title: '«Solo tienen su propio sensor»', body: 'Ninguna lectura del contenedor cubre esta alza, así que nada más la confirma.' },
+      carrier: { title: 'Un solo registro cubre esta alza', body: 'Ninguna lectura del contenedor la cubre, así que falta una confirmación independiente.' },
     }),
     CARGO_DATA_GAP: (v) => ({
       exporter: { title: `El sensor de la carga calla durante ${v.hours}`, body: 'Pide el archivo original al fabricante del sensor y usa el registro del contenedor para ese período.' },
-      carrier: { title: '«A su sensor le faltan datos»', body: `Hay ${v.hours} sin lecturas. También cuestionaremos el resto del archivo.` },
+      carrier: { title: 'Brecha en el sensor de la carga', body: `Hay ${v.hours} sin lecturas. El archivo no acredita nada sobre ese período.` },
     }),
     CARGO_COVERAGE_INCOMPLETE: (v) => ({
       exporter: { title: `El sensor no cubre ${v.hours}`, body: 'Explica cuándo se encendió o se retiró, y quién lo hizo.' },
-      carrier: { title: '«Su sensor se perdió parte del viaje»', body: `Hay ${v.hours} bajo nuestra custodia que nunca registró.` },
+      carrier: { title: 'El sensor no cubre toda la custodia', body: `Hay ${v.hours} bajo custodia de la naviera sin lecturas.` },
     }),
     CONTAINER_CONFIRMS_CARGO: (v) => ({
       exporter: { title: 'Dos registros independientes coinciden', body: `El aire de retorno también salió de rango mientras la carga llegaba a ${v.peak}. Pide la descarga completa y el historial de alarmas.` },
-      carrier: { title: 'El registro del contenedor muestra la misma alza', body: 'La discusión pasará de si ocurrió a qué la causó.' },
+      carrier: { title: 'El registro del contenedor muestra la misma alza', body: 'La desviación está acreditada. Falta determinar su causa.' },
     }),
     DEPARTED_LATE: (v) => ({
       exporter: { title: `El barco zarpó ${v.days} después de la fecha reservada`, body: 'El conocimiento de embarque, con su fecha de puesta a bordo, prueba el zarpe. La reserva prueba la fecha que te prometieron.' },
-      carrier: { title: `Zarpamos ${v.days} tarde`, body: 'Alegaremos clima, congestión del puerto o una cláusula que permite cambiar el itinerario. Pide la causa por escrito.' },
+      carrier: { title: `El barco zarpó ${v.days} tarde`, body: 'Documenta la causa, como clima o congestión del puerto, y la cláusula que regula los cambios de itinerario.' },
     }),
     HANDED_OVER_LATE: (v) => ({
       exporter: { title: 'Entregaste la carga después del zarpe reservado', body: `Fue ${v.days} más tarde. Busca el aviso que cambió el zarpe o la ventana de entrega.` },
-      carrier: { title: '«Su carga no estaba cuando debíamos zarpar»', body: `La recibimos ${v.days} después del zarpe reservado.` },
+      carrier: { title: 'La carga se recibió después del zarpe reservado', body: `Se recibió ${v.days} más tarde.` },
     }),
     TRANSIT_EXCEEDED: (v) => ({
       exporter: { title: `El viaje duró ${v.days} más de lo que permite el contrato`, body: 'Según el artículo 985 del Código de Comercio, hay retraso cuando la entrega supera el plazo acordado. Muestra la cláusula y el perjuicio que causó.' },
-      carrier: { title: `El viaje superó en ${v.days} el tránsito acordado`, body: 'La discusión será si ese tránsito era un compromiso o solo una estimación.' },
+      carrier: { title: `El viaje superó en ${v.days} el tránsito acordado`, body: 'Revisa si ese tránsito era un compromiso o una estimación.' },
     }),
     EXCURSION_IN_EXTRA_TIME: (v) => ({
       exporter: { title: 'El frío falló durante los días extra', body: `La carga pasó ${v.hours} fuera de rango cuando ya debía haber llegado, con un máximo de ${v.peak}. Reclama juntos el atraso y la falla de frío.` },
@@ -342,7 +355,7 @@ const es: Texts = {
     }),
     DELIVERED_LATE: (v) => ({
       exporter: { title: `Se entregó ${v.days} tarde`, body: 'Reúne la reserva con el tránsito anunciado, el aviso de llegada y los precios de venta antes y después de esa fecha.' },
-      carrier: { title: `El barco llegó ${v.days} tarde`, body: 'La fecha está registrada. La discusión será sobre la causa, el contrato y los límites de responsabilidad.' },
+      carrier: { title: `El barco llegó ${v.days} tarde`, body: 'La fecha está registrada. Falta revisar la causa, el contrato y los límites de responsabilidad.' },
     }),
   },
   custody: 'Quién tenía la carga',
@@ -356,7 +369,7 @@ const es: Texts = {
   deadlineNote: (d) => `Se cuenta desde la entrega del ${d}. Considera los feriados chilenos. Código de Comercio, artículo 1027. Confirma qué ley rige tu contrato.`,
   readings: 'Lecturas en tabla',
   readingsNote: (s, t) => `Se muestran ${s} de ${t} momentos de esta parte del viaje.`,
-  time: 'Hora (UTC)',
+  time: 'Fecha y hora (UTC)',
   footer: 'Estos embarques son inventados. Sus límites de temperatura son los publicados para cada alimento; tu contrato puede fijar otros. Reefer Witness muestra cuándo la temperatura salió de rango. No prueba qué causó el daño ni es asesoría legal.',
   replay: 'Reproducir el viaje',
   pause: 'Pausar',
@@ -418,9 +431,11 @@ export function tripTexts(t: Texts, lang: Lang, { cargo, route: { from, to } }: 
 export function formatters(lang: Lang) {
   const locale = lang === 'es' ? 'es-CL' : 'en-GB';
   const one = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
   const upToOne = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const moment = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
+  const clock = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
   const longDay = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const degrees = (c: number) => upToOne.format(c).replace('-', '−');
   return {
@@ -430,11 +445,13 @@ export function formatters(lang: Lang) {
       low === null ? `${degrees(high)}\u00a0°C ${lang === 'es' ? 'o menos' : 'or colder'}`
         : low === high ? `${degrees(high)}\u00a0°C`
           : `${degrees(low)} ${lang === 'es' ? 'a' : 'to'} ${degrees(high)}\u00a0°C`,
+    percent: (share: number) => percent.format(share),
     number: (n: number) => upToOne.format(n),
     temp: (c: number) => `${one.format(Math.abs(c) < 0.05 ? 0 : c).replace('-', '−')}\u00a0°C`,
     hours: (minutes: number) => `${upToOne.format(minutes / 60)}\u00a0h`,
     days: (minutes: number) => `${upToOne.format(minutes / 1440)}\u00a0${lang === 'es' ? 'días' : 'days'}`,
     day: (t: number) => day.format(t),
+    clock: (t: number) => clock.format(t),
     moment: (t: number) => moment.format(t),
     longDay: (t: number) => longDay.format(t),
   };

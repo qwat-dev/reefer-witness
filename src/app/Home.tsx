@@ -1,16 +1,12 @@
 /** The front page. The evidence it shows is the app itself, reading a sample container. */
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ALERTS } from './alerts.ts';
-import { AlertTags } from './Finder.tsx';
-import { sampleCase, sampleFleet } from './cases.ts';
+import { sampleFleet } from './cases.ts';
 import { homeTexts } from './homeText.ts';
-import { cargoName, GROUPS, PRODUCT_IDS } from './products.ts';
+import { GROUPS, PRODUCT_IDS } from './products.ts';
 import { OWN, SIGNUP } from './address.ts';
 import { ownTexts } from './ownText.ts';
-import { SideSwitch, wording } from './ShipmentView.tsx';
-import { Strip } from './Strip.tsx';
-import { texts, tripTexts } from './text.ts';
+import { Proof } from './Proof.tsx';
 import type { Formatters, Side } from './text.ts';
 
 /** Both sides have something to say about this one. */
@@ -22,13 +18,7 @@ export type GoTo = (props: { to: string; className?: string; children: ReactNode
 
 export function Home({ side, onSide, f, Go }: { side: Side; onSide: (side: Side) => void; f: Formatters; Go: GoTo }) {
   const { lang } = f;
-  const [selected, setSelected] = useState<number | null>(null);
   const h = homeTexts[lang];
-  const proof = sampleCase(PROOF)!;
-  const item = sampleFleet.find((i) => i.id === PROOF)!;
-  const t = tripTexts(texts[lang], lang, proof);
-  const pins = proof.analysis.findings.map((finding, i) => ({ finding, number: i + 1, label: wording(finding, side, t, f).title }));
-  const { legs } = proof.input;
 
   return (
     <div className="home">
@@ -41,37 +31,11 @@ export function Home({ side, onSide, f, Go }: { side: Side; onSide: (side: Side)
             <Go to={FINISHED} className="outline">{h.see}</Go>
           </div>
           <p className="help">{h.noAccount}</p>
+          <p className="formats">{h.formats}</p>
         </div>
       </section>
 
-      <section className="proof" aria-labelledby="proof">
-        <div className="proof-head">
-          <div>
-            <h2 id="proof">{h.proofTitle}</h2>
-            <p>{h.proofHelp}</p>
-          </div>
-          <SideSwitch side={side} onSide={onSide} t={t} />
-        </div>
-        <div className="proof-body">
-          <div className="proof-chart">
-            <p className="help">{ownTexts[lang].sampleContainer}</p>
-            <p className="proof-id"><span className="container-number">{item.container}</span> {cargoName(item.cargo, lang)}, {item.from} – {item.to} <AlertTags alerts={item.alerts} lang={lang} /></p>
-            <div className="chart-head">
-              <span className="key cargo-key">{t.cargo}</span>
-              <span className="key container-key">{t.container}</span>
-              <span className="key allowed-key">{t.allowed}</span>
-            </div>
-            <Strip live={null} shipment={proof} domain={[legs[0]!.start, legs.at(-1)!.end]} pins={pins} selected={selected} onSelect={(n) => setSelected(selected === n ? null : n)} t={t} f={f} />
-          </div>
-          <ol className="answers" aria-live="polite">
-            {pins.map(({ finding, number }) => {
-              const { title, body } = wording(finding, side, t, f);
-              return <li key={number} className={selected === number ? 'on' : undefined}><span className={`number ${finding.side}`}>{number}</span><div><h3>{title}</h3><p>{body}</p></div></li>;
-            })}
-            <li><Go to={PROOF} className="link">{h.openThis}</Go></li>
-          </ol>
-        </div>
-      </section>
+      <Proof side={side} onSide={onSide} f={f} Go={Go} id={PROOF} />
 
       <section className="clock">
         <div>

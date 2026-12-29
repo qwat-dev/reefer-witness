@@ -5,9 +5,9 @@
 
 # Reefer Witness
 
-**Cross-examines the temperature logs of a refrigerated container before the carrier does.**
+**Technical cold chain evidence for exporters, carriers and insurers.**
 
-When a container of food arrives warm or late, the exporter has very little time: under Chilean law, written notice of visible damage is due by the next working day. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, shows the weak points of the exporter's own case, and drafts the notice to the carrier.
+When a container of food arrives warm or late, the exporter has very little time: under Chilean law, written notice of visible damage is due by the next working day. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, shows what each side would check in the evidence, and drafts the notice to the carrier.
 
 It works for any food that travels refrigerated or frozen: fruit, vegetables, meat, fish and seafood, dairy.
 
@@ -17,7 +17,7 @@ It works for any food that travels refrigerated or frozen: fruit, vegetables, me
 
 ## Try it in one minute
 
-1. Open the app and switch the example on the front page to **Carrier** to see the arguments you would face.
+1. Open the app and switch the example on the front page to **Carrier** to see the technical audit of the same data.
 2. Choose **Examples**, then **84 containers with alerts**, to search 364 sample containers by product, destination, number or alert.
 3. Choose **Analyze**, then **Fill in with a sample** and **Analyze**.
 4. Scroll to **Notice to the carrier** and **How much you could claim**.
@@ -30,8 +30,9 @@ The [user guide](docs/user-guide.md) covers every step.
 | Step | What you get |
 | --- | --- |
 | Find | A container by type of food, product and destination, by number, or by its alerts |
-| Compare | Two temperature records on one chart, split by who held the cargo |
-| Cross-examine | What supports the claim and what weakens it, from both sides |
+| Compare | The cargo recorder against the container's supply and return air, on one chart split by who held the cargo |
+| Measure | Time out of range, degree-hours, highest temperature and data gaps |
+| Review | What the records establish and what is still open to question, for each side |
 | Check the papers | Which documents back the claim, what each one proves, and what contradicts what |
 | Notify | A notice of damage or delay, in English or Spanish, with its legal deadlines |
 | Estimate | The loss against the legal limits of the carrier's liability |

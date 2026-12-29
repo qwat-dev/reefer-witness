@@ -2,6 +2,24 @@
 import type { Alert } from './alerts.ts';
 import type { Lang } from './text.ts';
 
+export interface ProofTexts {
+  findings: string;
+  severity: string;
+  total: string;
+  ofTrip: (percent: string) => string;
+  overLimit: (average: string) => string;
+  when: string;
+  stage: string;
+  support: string;
+  supportHelp: string;
+  documents: { have: string; missing: string; bill: string; calibration: string; survey: string; pulp: string };
+  audit: string;
+  defrost: { title: string; result: (count: string, every: string) => string; body: (longest: string) => string; none: string };
+  received: { title: string; result: (temp: string) => string; inRange: string; outOfRange: string; ask: string };
+  gap: { title: string; result: (hours: string) => string; covered: (since: string) => string; open: (since: string) => string; none: string };
+  drift: { title: string; stable: string; possible: string; body: (change: string) => string; none: string };
+}
+
 interface HomeTexts {
   nav: { samples: string; analyze: string; login: string; mine: string; menu: string };
   title: string;
@@ -9,9 +27,11 @@ interface HomeTexts {
   start: string;
   see: string;
   noAccount: string;
+  formats: string;
   proofTitle: string;
   proofHelp: string;
   openThis: string;
+  proof: ProofTexts;
   clockTitle: string;
   clockBody: string;
   clock: { when: string; what: string; law: string }[];
@@ -42,14 +62,32 @@ interface HomeTexts {
 
 const en: HomeTexts = {
   nav: { samples: 'Examples', analyze: 'Analyze', login: 'Sign in', mine: 'My containers', menu: 'Main' },
-  title: 'Build your claim knowing what the carrier will answer',
-  lead: 'Reefer Witness compares your cargo recorder with the container’s own log, shows who had the cargo when the cold failed or the ship ran late, and drafts the notice to the carrier.',
+  title: 'Technical cold chain evidence for exporters, carriers and insurers',
+  lead: 'Compare the cargo recorder with the container’s log, identify temperature deviations or data gaps, and produce a technical report that can be verified.',
   start: 'Analyze a container',
   see: 'See a finished analysis',
   noAccount: 'You need no account to analyze. Your files stay in your browser until you choose to save them.',
+  formats: 'Works with .csv and .xlsx files from portable data loggers and container logs (supply/return air).',
   proofTitle: 'One trip, two readings',
-  proofHelp: 'Switch sides: first what you need to gather, then what the carrier would answer.',
-  openThis: 'Open this container',
+  proofHelp: 'The same data serves whoever prepares a claim and whoever audits it. Switch roles to see what each one reviews.',
+  openThis: 'Open the full analysis',
+  proof: {
+    findings: 'Findings',
+    severity: 'Thermal severity',
+    total: 'Total time out of range',
+    ofTrip: (p) => `${p} of the recorded trip`,
+    overLimit: (a) => `${a} over the limit on average`,
+    when: 'Highest reading',
+    stage: 'Stage and custody',
+    support: 'Support for the notice of claim',
+    supportHelp: 'State of the file in this example.',
+    documents: { have: 'In the file', missing: 'To collect', bill: 'Bill of lading (B/L)', calibration: 'Recorder’s calibration certificate', survey: 'Surveyor’s report or joint inspection', pulp: 'Pulp temperature at destination' },
+    audit: 'Technical audit',
+    defrost: { title: 'Defrost cycles', result: (n, e) => `${n} cycles, one every ${e}`, body: (l) => `They last up to ${l} and the return air recovers. They do not count as a deviation.`, none: 'No regular cycle found in the container’s log.' },
+    received: { title: 'Pre-cooling at origin', result: (c) => `${c} on receipt`, inRange: 'The cargo was in range from loading to gate-in.', outOfRange: 'The cargo left its range before gate-in.', ask: 'The container’s own pre-cooling is proven with its pre-trip inspection (PTI).' },
+    gap: { title: 'Data gaps', result: (h) => `${h} without readings`, covered: (s) => `From ${s} UTC. The container’s log covers that period and shows no lasting deviation.`, open: (s) => `From ${s} UTC. The container’s log does not rule out a deviation in that period.`, none: 'The cargo recorder has no gaps.' },
+    drift: { title: 'Drift of the portable recorder', stable: 'No sign of drift', possible: 'Possible drift', body: (c) => `The difference from the return air changed ${c} between the first and last days. This does not replace the calibration certificate.`, none: 'There are not enough readings to compare both sensors.' },
+  },
   clockTitle: 'The clock starts at delivery',
   clockBody: 'Without written notice of damage in time, the law presumes that the cargo was delivered as documented, unless you prove otherwise. Without notice of delay, the right to compensation lapses. The app counts the days and writes the draft.',
   clock: [
@@ -57,10 +95,10 @@ const en: HomeTexts = {
     { when: '15 days', what: 'Damage you cannot see', law: 'Chilean Commercial Code, article 1027' },
     { when: '60 days', what: 'Losses caused by delay', law: 'Chilean Commercial Code, article 1029' },
   ],
-  stepsTitle: 'From two files to a claim',
+  stepsTitle: 'From two files to a technical file',
   steps: [
     { title: 'Upload the records', body: 'The recorder that travelled with the cargo and, if you have it, the container’s log. CSV or Excel, with the dates and documents of the shipment.' },
-    { title: 'Read both sides', body: 'See what supports your claim, what weakens it and which documents are missing, before the carrier points it out.' },
+    { title: 'Review both readings', body: 'See what the records establish, what is still open to question and which documents are missing.' },
     { title: 'Notify, estimate and share', body: 'Complete the notice, compare your loss with the legal limits, and send the sealed evidence with a link that you can disable.' },
   ],
   linkTitle: 'Ready to integrate with your carrier’s API',
@@ -78,8 +116,8 @@ const en: HomeTexts = {
   finds: {
     temperature: { title: 'Temperature out of range', body: 'When it happened, for how long, and who had the cargo.' },
     delay: { title: 'Late delivery', body: 'Against the booked departure, the agreed arrival or the transit in the contract.' },
-    sensors: { title: 'Sensors that disagree', body: 'Your recorder warms up and the container’s log does not. The carrier will use it.' },
-    data: { title: 'Missing readings', body: 'Gaps that the other side can use to question the whole file.' },
+    sensors: { title: 'Sensors that disagree', body: 'The cargo recorder warms up and the container’s log does not. Position and calibration need checking.' },
+    data: { title: 'Missing readings', body: 'Periods without a record, which limit what the file can prove.' },
   },
   open: (c) => `See it in ${c}`,
   trustTitle: 'Evidence that can be checked',
@@ -88,27 +126,45 @@ const en: HomeTexts = {
     { title: 'Sealed when you save', body: 'The database dates each file and computes its fingerprint. If one character changes, the fingerprint no longer matches.' },
     { title: 'Private by default', body: 'Only your account sees your saved cases. A link opens a single case, expires after 90 days and can be disabled earlier.' },
   ],
-  foodTitle: 'For companies that export food',
-  foodBody: (n) => `Fruit, vegetables, meat, fish and seafood, dairy and frozen food: ${n} products with their published temperature. The limits of your contract always come first.`,
+  foodTitle: 'For the refrigerated food chain',
+  foodBody: (n) => `Fruit, vegetables, meat, fish and seafood, dairy and frozen food: ${n} products with their published temperature. The limits of the contract always come first.`,
   endTitle: 'Do you have a container to review?',
   endBody: 'Start with its temperature file. Create an account only when you want to save and seal the case.',
   create: 'Create an account',
   small: 'Reefer Witness organizes evidence and prepares drafts under Chilean law. It does not prove what caused the damage and is not legal advice.',
-  loginTitle: 'Your containers and claims',
+  loginTitle: 'Your containers and cases',
   loginBody: 'Sign in to open your sealed cases, search them by alert and share them.',
   signupBody: 'Create an account to save and seal your cases, search them by alert and share them.',
 };
 
 const es: HomeTexts = {
   nav: { samples: 'Ejemplos', analyze: 'Analizar', login: 'Ingresar', mine: 'Mis contenedores', menu: 'Principal' },
-  title: 'Prepara tu reclamo sabiendo qué responderá la naviera',
-  lead: 'Reefer Witness compara el sensor de tu carga con el registro del contenedor, muestra quién la tenía cuando falló el frío o se atrasó el barco, y redacta el aviso a la naviera.',
+  title: 'Evidencia técnica de cadena de frío para exportadores, navieras y aseguradoras',
+  lead: 'Compara el sensor de carga con el registro del contenedor, identifica quiebres térmicos o brechas de datos, y genera un informe técnico verificable.',
   start: 'Analizar un contenedor',
   see: 'Ver un análisis terminado',
   noAccount: 'Analizar no requiere cuenta. Tus archivos se quedan en tu navegador hasta que decidas guardarlos.',
+  formats: 'Compatible con archivos .csv y .xlsx de data loggers portátiles y registros de contenedor (supply/return air).',
   proofTitle: 'Un viaje, dos lecturas',
-  proofHelp: 'Cambia de lado: primero lo que te conviene reunir, después lo que respondería la naviera.',
-  openThis: 'Abrir este contenedor',
+  proofHelp: 'Los mismos datos sirven a quien prepara un reclamo y a quien lo audita. Cambia de rol para ver qué revisa cada uno.',
+  openThis: 'Abrir el análisis completo',
+  proof: {
+    findings: 'Hallazgos',
+    severity: 'Severidad térmica',
+    total: 'Tiempo total fuera de rango',
+    ofTrip: (p) => `${p} del viaje registrado`,
+    overLimit: (a) => `${a} sobre el límite en promedio`,
+    when: 'Lectura más alta',
+    stage: 'Etapa y custodia',
+    support: 'Respaldos para el Notice of Claim',
+    supportHelp: 'Estado del expediente en este ejemplo.',
+    documents: { have: 'En el expediente', missing: 'Por reunir', bill: 'Conocimiento de embarque (BL)', calibration: 'Certificado de calibración del sensor', survey: 'Informe de surveyor o inspección conjunta', pulp: 'Temperatura de pulpa en destino' },
+    audit: 'Auditoría técnica',
+    defrost: { title: 'Ciclos de desescarche', result: (n, e) => `${n} ciclos, uno cada ${e}`, body: (l) => `Duran hasta ${l} y el aire de retorno se recupera. No cuentan como quiebre térmico.`, none: 'No se detecta un ciclo regular en el registro del contenedor.' },
+    received: { title: 'Pre-enfriamiento en origen', result: (c) => `${c} al recibir la carga`, inRange: 'La carga estuvo en rango desde que se cargó hasta el gate-in.', outOfRange: 'La carga salió de rango antes del gate-in.', ask: 'El pre-enfriamiento del contenedor se acredita con su inspección previa al viaje (PTI).' },
+    gap: { title: 'Brechas de datos', result: (h) => `${h} sin lecturas`, covered: (s) => `Desde el ${s} UTC. El registro del contenedor cubre ese período y no muestra desviaciones sostenidas.`, open: (s) => `Desde el ${s} UTC. El registro del contenedor no permite descartar una desviación en ese período.`, none: 'El sensor de la carga no tiene brechas.' },
+    drift: { title: 'Deriva del sensor portátil', stable: 'Sin indicios de deriva', possible: 'Posible deriva', body: (c) => `La diferencia con el aire de retorno cambió ${c} entre los primeros y los últimos días. No reemplaza el certificado de calibración.`, none: 'No hay lecturas suficientes para comparar ambos sensores.' },
+  },
   clockTitle: 'El plazo corre desde la entrega',
   clockBody: 'Sin aviso escrito del daño a tiempo, la ley presume que la carga se entregó como dicen los documentos, salvo que pruebes lo contrario. Sin aviso del atraso, se pierde el derecho a indemnización. La app cuenta los días y redacta el borrador.',
   clock: [
@@ -116,10 +172,10 @@ const es: HomeTexts = {
     { when: '15 días', what: 'Daño no visible', law: 'Código de Comercio de Chile, artículo 1027' },
     { when: '60 días', what: 'Perjuicios por el atraso', law: 'Código de Comercio de Chile, artículo 1029' },
   ],
-  stepsTitle: 'De dos archivos a un reclamo',
+  stepsTitle: 'De dos archivos a un expediente técnico',
   steps: [
     { title: 'Sube los registros', body: 'El sensor que viajó con la carga y, si lo tienes, el registro del contenedor. En CSV o Excel, junto con las fechas y los documentos del embarque.' },
-    { title: 'Revisa los dos lados', body: 'Mira qué respalda tu reclamo, qué lo debilita y qué documentos faltan, antes de que la naviera te lo señale.' },
+    { title: 'Revisa las dos lecturas', body: 'Mira qué acreditan los registros, qué sigue siendo discutible y qué documentos faltan.' },
     { title: 'Avisa, calcula y comparte', body: 'Completa el aviso, compara tu pérdida con los límites legales y envía la evidencia sellada con un enlace que puedes desactivar.' },
   ],
   linkTitle: 'Preparada para integrarse con la API de tu naviera',
@@ -137,8 +193,8 @@ const es: HomeTexts = {
   finds: {
     temperature: { title: 'Temperatura fuera de rango', body: 'Cuándo ocurrió, cuánto duró y quién tenía la carga.' },
     delay: { title: 'Entrega atrasada', body: 'Frente al zarpe reservado, la llegada acordada o el tránsito del contrato.' },
-    sensors: { title: 'Sensores en desacuerdo', body: 'Tu sensor se calienta y el registro del contenedor no. La naviera lo va a usar.' },
-    data: { title: 'Faltan lecturas', body: 'Vacíos que la otra parte puede usar para cuestionar todo el archivo.' },
+    sensors: { title: 'Sensores en desacuerdo', body: 'El sensor de la carga se calienta y el registro del contenedor no. Conviene revisar ubicación y calibración.' },
+    data: { title: 'Faltan lecturas', body: 'Períodos sin registro, que limitan lo que el archivo puede acreditar.' },
   },
   open: (c) => `Verla en ${c}`,
   trustTitle: 'Evidencia que se puede comprobar',
@@ -147,13 +203,13 @@ const es: HomeTexts = {
     { title: 'Sellada al guardar', body: 'La base de datos pone la fecha y calcula la huella de cada archivo. Si cambia un solo carácter, la huella deja de coincidir.' },
     { title: 'Privada desde el inicio', body: 'Solo tu cuenta ve tus casos guardados. Un enlace abre un único caso, vence a los 90 días y puedes desactivarlo antes.' },
   ],
-  foodTitle: 'Para empresas que exportan alimentos',
-  foodBody: (n) => `Fruta, verduras, carnes, pescados y mariscos, lácteos y congelados: ${n} productos con su temperatura publicada. Los límites de tu contrato siempre mandan.`,
+  foodTitle: 'Para la cadena de alimentos refrigerados',
+  foodBody: (n) => `Fruta, verduras, carnes, pescados y mariscos, lácteos y congelados: ${n} productos con su temperatura publicada. Los límites del contrato siempre mandan.`,
   endTitle: '¿Tienes un contenedor por revisar?',
   endBody: 'Empieza con su archivo de temperatura. Crea una cuenta solo cuando quieras guardar y sellar el caso.',
   create: 'Crear una cuenta',
   small: 'Reefer Witness ordena evidencia y prepara borradores según la ley chilena. No prueba qué causó el daño ni es asesoría legal.',
-  loginTitle: 'Tus contenedores y reclamos',
+  loginTitle: 'Tus contenedores y casos',
   loginBody: 'Ingresa para abrir tus casos sellados, buscarlos por alerta y compartirlos.',
   signupBody: 'Crea una cuenta para guardar y sellar tus casos, buscarlos por alerta y compartirlos.',
 };

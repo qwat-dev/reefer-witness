@@ -1,5 +1,5 @@
 import { analyze, chileNoticeDeadlines, parseCsv } from '../engine/index.ts';
-import type { Analysis, CaseInput, NoticeDeadlines } from '../engine/index.ts';
+import type { Analysis, CaseInput, NoticeDeadlines, Reading } from '../engine/index.ts';
 import { noticeBy } from './alerts.ts';
 import type { FleetItem } from './finder.ts';
 import { certainHolidays } from './holidays.ts';
@@ -8,9 +8,18 @@ import type { Cargo } from './products.ts';
 import { deliveryOf, featured, record, trips } from './trips.ts';
 import type { Trip } from './trips.ts';
 
+export interface Milestone {
+  id: 'gateIn' | 'loaded' | 'discharged' | 'gateOut';
+  t: number;
+}
+
 export interface DemoCase {
   id: string;
   input: CaseInput;
+  /** Air that the unit blows in. Shown on the chart; the rules read only the return air. Empty when the log does not have it. */
+  supply: Reading[];
+  /** Terminal moves, when known. The form does not ask for them. */
+  milestones: Milestone[];
   analysis: Analysis;
   delivery: number;
   /** The calendar day of the delivery, where it was written. Deadlines count from it. */
@@ -31,7 +40,7 @@ function deadlinesOf(trip: Trip): NoticeDeadlines {
 }
 
 export function buildSample(trip: Trip): DemoCase {
-  const { cargoCsv, containerCsv, plannedDelivery, legs, thresholds } = record(trip);
+  const { cargoCsv, containerCsv, plannedDelivery, legs, thresholds, milestones } = record(trip);
   const input: CaseInput = {
     cargo: parseCsv(cargoCsv, { timeColumn: 'timestamp', tempColumn: 'temperature_c', unit: 'C' }),
     container: parseCsv(containerCsv, { timeColumn: 'timestamp', tempColumn: 'return_air_c', unit: 'C' }),
@@ -43,6 +52,8 @@ export function buildSample(trip: Trip): DemoCase {
   return {
     id: trip.id,
     input,
+    supply: parseCsv(containerCsv, { timeColumn: 'timestamp', tempColumn: 'supply_air_c', unit: 'C' }),
+    milestones,
     analysis: analyze(input),
     delivery,
     deliveryDay: dayOf(delivery),

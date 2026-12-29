@@ -30,10 +30,13 @@ Four of the samples tell a story step by step:
 | `RWSU2705861`, lemons | The recorder warms up at the port and the container's log does not | Evidence that can be disputed |
 | `RWSU9053214`, chilled pork | It never lost its cold, but arrived 12 days late | A claim for delay |
 
-- The **red** line is the recorder that travelled with the cargo. The **blue** line is the air returning to the container unit. The shaded band is the allowed range.
+- The **red** line is the recorder that travelled with the cargo. The **blue** line is the return air of the container unit and the **green** one its supply air. The shaded band is the allowed range and the dashed line is the set point.
+- The faint blue peaks, with a mark at the bottom, are **defrost cycles**: short, regular rises of the return air. They are drawn apart, never removed.
+- The figures above the chart are the time out of range, the degree-hours over the limit, the highest temperature and the total time without readings.
+- In the samples, the marks above the bar show gate-in, loading, discharge and gate-out. The form does not ask for those dates, so your own cases show only the custody bar.
 - The bar above the chart shows who held the cargo at each stage.
 - Each numbered argument points to its evidence. Select it to zoom in.
-- **Read the evidence as** switches between the exporter's side (what to collect) and the carrier's side (what they will say).
+- **Read the evidence as** switches between the exporter's side (what to collect) and the carrier's side (what a technical audit observes).
 - **Replay the trip** shows what the app would have reported on each day. Its messages are simulated.
 
 ![The same screen, read as the carrier](images/carrier-side.png)
@@ -44,6 +47,7 @@ Four of the samples tell a story step by step:
 
 - CSV, TSV or text in UTF-8, or an Excel workbook (`.xlsx`). Up to 2 MB.
 - One column with the date and time together, and one with the temperature in °C or °F. The app guesses the columns and you can correct them.
+- If the container's log also has a supply air column, the chart shows it. The rules use only the column you choose, normally the return air.
 - In text files, dates must be written year-month-day, such as `2026-12-15 08:30`. A date like `03/04/2026` is refused, because reading it wrong could blame the wrong party. Excel date cells are read directly.
 - In Excel, the app uses the first table it finds and skips a summary above it.
 

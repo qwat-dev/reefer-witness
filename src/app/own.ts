@@ -99,6 +99,17 @@ function readFile(field: FileField, text: string, columns: Columns, offset: stri
   return during;
 }
 
+/** The log may also carry the supply air. It is only drawn, so a problem in that column never stops the analysis. */
+export function readSupply(text: string, columns: Columns, offset: string, start: number, end: number): Reading[] {
+  const tempColumn = csvHeaders(text).find((h) => h !== columns.tempColumn && h !== columns.timeColumn && /supply|impulsi|suministro/i.test(h) && !/set\s*_?point|consigna|humid|humedad/i.test(h));
+  if (!tempColumn) return [];
+  try {
+    return parseCsv(text, { ...columns, tempColumn, defaultOffset: offset }).filter((r) => r.t >= start && r.t <= end);
+  } catch {
+    return [];
+  }
+}
+
 export function buildOwnCase(details: OwnDetails, cargoCsv: string, containerCsv: string | null): DemoCase {
   const at = (field: DateField): number => {
     try {
@@ -147,6 +158,8 @@ export function buildOwnCase(details: OwnDetails, cargoCsv: string, containerCsv
   return {
     id: 'own',
     input,
+    supply: containerCsv === null || !details.container ? [] : readSupply(containerCsv, details.container, details.offset, loaded, end),
+    milestones: [],
     analysis: analyze(input),
     delivery: delivered,
     deliveryDay: day,

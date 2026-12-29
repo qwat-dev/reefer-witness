@@ -9,7 +9,8 @@ import { Identity, PapersReport } from './PapersView.tsx';
 import { Amount, Notice } from './Claim.tsx';
 import { claimTexts } from './claimText.ts';
 import { cargoName } from './products.ts';
-import { nearest, Strip } from './Strip.tsx';
+import { Metrics } from './KeyFigures.tsx';
+import { Legend, nearest, Strip } from './Strip.tsx';
 import type { Domain, LiveView } from './Strip.tsx';
 import type { Formatters, Side, Texts } from './text.ts';
 import { verdictOf } from './verdict.ts';
@@ -273,12 +274,11 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
           )}
         </div>}
         <div className="chart-head">
-          <span className="key cargo-key">{t.cargo}</span>
-          {input.container.length > 0 && <span className="key container-key">{t.container}</span>}
-          <span className="key allowed-key">{t.allowed}: {f.range(input.thresholds.frozen ? null : input.thresholds.setpointC - input.thresholds.toleranceC, input.thresholds.setpointC + input.thresholds.toleranceC)}</span>
+          <Legend shipment={shipment} t={t} f={f} />
           <button type="button" className="whole" disabled={!zoom || now !== null} onClick={() => show(null, null)}>{t.wholeTrip}</button>
         </div>
         </div>
+        {now === null && <Metrics shipment={shipment} t={t} f={f} />}
         <Strip live={live} shipment={shipment} domain={domain} pins={now === null ? pins : []} selected={selected} onSelect={open} t={t} f={f} />
         <p className="chart-note">{sample && `${t.source[input.thresholds.frozen ? 'frozen' : 'chilled']}. `}{t.ignored(f.hours(input.thresholds.minExcursionMin))} {t.utc}.</p>
       </section>

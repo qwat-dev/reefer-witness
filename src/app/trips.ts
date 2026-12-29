@@ -69,7 +69,9 @@ export function record(trip: Trip) {
   const cargoNoise = noise(trip.seeds[0]);
   const containerNoise = noise(trip.seeds[1]);
   const cargo = ['timestamp,temperature_c'];
-  const container = ['timestamp,return_air_c'];
+  const container = ['timestamp,supply_air_c,return_air_c'];
+  // The unit blows air slightly colder than the air that returns from the cargo.
+  const supplyNoise = noise(trip.seeds[1] + 5000);
   for (let h = 0; h <= delivery + 24; h += 0.5) {
     const steady = cycles && h % 1 === 0 ? 0 : 1;
     const c = trip.usualC + rise(h, trip.cargo) + cargoNoise() * steady;
@@ -77,7 +79,8 @@ export function record(trip: Trip) {
     // The container unit only records from handover to delivery.
     if (h >= HANDOVER && h <= delivery) {
       const defrost = h % 12 === 0 ? 3 : 0;
-      container.push(`${at(h)},${(trip.usualC + rise(h, trip.container) + containerNoise() * steady + defrost).toFixed(1)}`);
+      const supply = trip.usualC - 0.4 + rise(h, trip.container) + supplyNoise() / 2 + defrost / 3;
+      container.push(`${at(h)},${supply.toFixed(1)},${(trip.usualC + rise(h, trip.container) + containerNoise() * steady + defrost).toFixed(1)}`);
     }
   }
   return {
@@ -91,6 +94,12 @@ export function record(trip: Trip) {
       { id: 'destination', name: `${trip.to} warehouse`, custodian: 'consignee' as const, start: at(delivery), end: at(delivery + 24) },
     ],
     thresholds: { ...limits, minExcursionMin: 120, maxGapMin: 90 },
+    milestones: [
+      { id: 'gateIn' as const, t: trip.start + HANDOVER * HOUR },
+      { id: 'loaded' as const, t: trip.start + SAIL * HOUR },
+      { id: 'discharged' as const, t: trip.start + (delivery - 30) * HOUR },
+      { id: 'gateOut' as const, t: trip.start + delivery * HOUR },
+    ],
   };
 }
 

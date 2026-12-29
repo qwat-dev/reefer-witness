@@ -120,7 +120,7 @@ const enCsv = (file: string, { problem, line, value }: CsvError) =>
 
 const en: OwnTexts = {
   tab: 'Analyze your own container',
-  title: 'See how strong your claim is before the carrier does',
+  title: 'Analyze the records of a container',
   intro: 'Add the recorder’s file and the dates of the trip. The analysis runs in this browser, and nothing is uploaded unless you save the case.',
   sample: 'Fill in with a sample',
   files: 'Files',
@@ -272,7 +272,7 @@ const esCsv = (file: string, { problem, line, value }: CsvError) =>
 
 const es: OwnTexts = {
   tab: 'Analiza tu propio contenedor',
-  title: 'Mira qué tan sólido es tu reclamo antes que la naviera',
+  title: 'Analiza los registros de un contenedor',
   intro: 'Agrega el archivo del sensor y las fechas del viaje. El análisis se hace en este navegador y nada se sube, a menos que guardes el caso.',
   sample: 'Llenar con un ejemplo',
   files: 'Archivos',
@@ -430,27 +430,22 @@ export function ownCaseTexts(base: Texts, lang: Lang, shipment: DemoCase | null)
       },
       carrier: {
         ...carrier,
-        holds: (w) => (spanish ? `Nuestro propio registro muestra que el contenedor salió de rango ${w}` : `Our own log shows the container left its range ${w}`),
-        weak: () => (spanish ? 'La carga ya venía fuera de rango antes de que la recibiéramos' : 'The cargo was already out of range before we received it'),
+        holds: (w) => (spanish ? `El registro del contenedor también salió de rango ${w}` : `The container’s log also left its range ${w}`),
       },
     },
     findings: {
       ...t.findings,
-      EXCURSION_BEFORE_HANDOVER: (v) => {
-        const text = t.findings.EXCURSION_BEFORE_HANDOVER(v);
-        return { ...text, carrier: { ...text.carrier, title: spanish ? '«Nos entregaron la carga fuera de rango»' : '“You gave us cargo already out of range”' } };
-      },
       CONTAINER_CONTRADICTS_CARGO: (v) => ({
         ...t.findings.CONTAINER_CONTRADICTS_CARGO(v),
         carrier: spanish
-          ? { title: '«Nuestro contenedor funcionó siempre»', body: `Tu sensor llegó a ${v.peak}, pero el aire de retorno no muestra un cambio sostenido en esas ${v.hours}.` }
-          : { title: '“Our container worked the whole time”', body: `Your recorder reached ${v.peak}, but the return air shows no lasting change during those ${v.hours}.` },
+          ? { title: 'El aire de retorno no muestra un cambio sostenido', body: `El sensor de la carga llegó a ${v.peak} y el aire de retorno no lo acompañó en esas ${v.hours}. Revisa la ubicación y la calibración del sensor.` }
+          : { title: 'The return air shows no lasting change', body: `The cargo recorder reached ${v.peak} and the return air did not follow it during those ${v.hours}. Check the recorder’s position and calibration.` },
       }),
       CONTAINER_DATA_MISSING: (v) => ({
         ...t.findings.CONTAINER_DATA_MISSING(v),
         carrier: spanish
-          ? { title: '«Solo tienen su propio sensor»', body: 'El registro del contenedor no cubre este período, así que nada más lo confirma.' }
-          : { title: '“You only have your own recorder”', body: 'The container’s log does not cover this period, so nothing else confirms it.' },
+          ? { title: 'Un solo registro cubre este cambio', body: 'El registro del contenedor no cubre este período, así que falta una confirmación independiente.' }
+          : { title: 'Only one record covers this change', body: 'The container’s log does not cover this period, so it lacks independent confirmation.' },
       }),
       CONTAINER_CONFIRMS_CARGO: (v) => {
         const text = t.findings.CONTAINER_CONFIRMS_CARGO(v);

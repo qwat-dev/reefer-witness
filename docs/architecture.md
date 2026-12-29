@@ -36,6 +36,8 @@ Useful files in `src/app/`:
 | `address.ts` | The address of each page |
 | `trips.ts`, `cases.ts` | The 364 sample containers: a light index, and readings generated when one is opened |
 | `finder.ts`, `alerts.ts` | The cascade, the search and the alerts, without interface |
+| `metrics.ts` | Key figures and the technical audit: defrost cycles, reception, gaps and drift |
+| `Proof.tsx` | The worked example of the front page |
 | `products.ts` | Foods and their published temperatures |
 | `own.ts` | Turns a person's form and files into a case for the engine |
 | `papers.ts` | Documents, contradictions between them, and the check digit of the container number |
@@ -94,6 +96,10 @@ Today the container's log is uploaded as a file. Some carriers also deliver it t
 **Sealing in the database.** A date set by the browser proves nothing, because its owner can change it.
 
 **Ambiguous dates are refused.** Confusing 3 April with 4 March could move a failure from one party's custody to the other's.
+
+**Defrost cycles are recognized by their rhythm.** Rises of 1.5 °C or more that end within two hours count only if they repeat at a regular interval. The chart draws them faintly and never hides a reading.
+
+**Drift is only a hint.** The front page compares the difference between both sensors in the first and last days, without failures or defrost cycles. It does not replace a calibration certificate.
 
 **Short peaks are ignored.** Deviations under two hours, such as defrost cycles, do not count.
 
