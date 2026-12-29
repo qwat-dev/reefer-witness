@@ -97,11 +97,11 @@ Today the container's log is uploaded as a file. Some carriers also deliver it t
 
 **Ambiguous dates are refused.** Confusing 3 April with 4 March could move a failure from one party's custody to the other's.
 
-**Defrost cycles are recognized by their rhythm.** Rises of 1.5 °C or more that end within two hours count only if they repeat at a regular interval. The chart draws them faintly and never hides a reading.
+**Defrost cycles are recognized by their rhythm.** Rises of 1.5 °C or more that end within two hours count only if they repeat at a regular interval. The chart marks them and never hides a reading.
 
 **Drift is only a hint.** The front page compares the difference between both sensors in the first and last days, without failures or defrost cycles. It does not replace a calibration certificate.
 
-**Short peaks are ignored.** Deviations under two hours, such as defrost cycles, do not count.
+**Short peaks are shown but do not count.** Deviations under two hours, such as defrost cycles, do not count.
 
 **Frozen cargo has only an upper limit.** At −25 °C a frozen product has lost nothing.
 

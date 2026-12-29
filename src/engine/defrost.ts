@@ -7,8 +7,6 @@ export interface Defrost {
   end: number;
   minutes: number;
   peakC: number;
-  /** Times of the raised readings. */
-  raised: number[];
 }
 
 const MIN = 60_000;
@@ -21,19 +19,16 @@ const RISE_C = 1.5;
  */
 export function findDefrosts(readings: Reading[], maxMinutes: number): Defrost[] {
   const found: Defrost[] = [];
-  const add = (from: number, to: number, first: number, last: number) => {
+  const add = (from: number, to: number, peakC: number) => {
     const start = readings[from]!.t;
     const end = readings[to]!.t;
     const minutes = (end - start) / MIN;
-    if (minutes <= maxMinutes) {
-      const raised = readings.slice(first, last + 1);
-      found.push({ start, end, minutes, peakC: Math.max(...raised.map((r) => r.c)), raised: raised.map((r) => r.t) });
-    }
+    if (minutes <= maxMinutes) found.push({ start, end, minutes, peakC });
     return minutes <= maxMinutes;
   };
   let i = 1;
   // The log may start in the middle of a cycle.
-  if (readings.length > 1 && readings[0]!.c - readings[1]!.c >= RISE_C && add(0, 1, 0, 0)) i = 2;
+  if (readings.length > 1 && readings[0]!.c - readings[1]!.c >= RISE_C && add(0, 1, readings[0]!.c)) i = 2;
   for (; i < readings.length; i++) {
     const base = readings[i - 1]!.c;
     if (readings[i]!.c - base < RISE_C) continue;
@@ -43,7 +38,7 @@ export function findDefrosts(readings: Reading[], maxMinutes: number): Defrost[]
       peak = Math.max(peak, readings[j]!.c);
       j++;
     }
-    if (add(i - 1, Math.min(j, readings.length - 1), i, j - 1)) i = j;
+    if (add(i - 1, Math.min(j, readings.length - 1), peak)) i = j;
   }
   return isRegular(found) ? found : [];
 }

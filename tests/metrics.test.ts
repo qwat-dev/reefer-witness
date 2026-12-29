@@ -12,7 +12,7 @@ const log = (hours: number, c: (h: number) => number) => Array.from({ length: ho
 test('regular short peaks are defrost cycles, also at both ends of the log', () => {
   const found = findDefrosts(log(48, (h) => (h % 12 === 0 ? 3 : 0)), 120);
   assert.equal(found.length, 5);
-  assert.deepEqual(found.map((d) => d.raised), [0, 12, 24, 36, 48].map((h) => [h * HOUR]));
+  assert.deepEqual(found.map((d) => d.start / HOUR), [0, 11.5, 23.5, 35.5, 47.5]);
   assert.ok(found.every((d) => d.peakC === 3 && d.minutes <= 60));
 });
 

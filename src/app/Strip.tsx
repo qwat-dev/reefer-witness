@@ -50,13 +50,11 @@ export function nearest(readings: Reading[], t: number): Reading | undefined {
   return before && after && t - before.t < after.t - t ? before : after;
 }
 
-/** Leaves out the readings in `skip`, and never joins the line across them. */
-export function linePath(readings: Reading[], x: (t: number) => number, y: (c: number) => number, maxGapMs: number, skip?: Set<number>): string {
+export function linePath(readings: Reading[], x: (t: number) => number, y: (c: number) => number, maxGapMs: number): string {
   let d = '';
   readings.forEach((r, i) => {
-    if (skip?.has(r.t)) return;
     const before = readings[i - 1];
-    const joined = before && !skip?.has(before.t) && r.t - before.t <= maxGapMs;
+    const joined = before && r.t - before.t <= maxGapMs;
     d += `${joined ? 'L' : 'M'}${x(r.t).toFixed(1)} ${y(r.c).toFixed(1)}`;
   });
   return d;
@@ -127,7 +125,6 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
   const container = live?.container ?? input.container;
   const supply = live ? NONE : shipment.supply;
   const defrosts = useMemo(() => defrostsOf({ container, thresholds: th }), [container, th]);
-  const raised = useMemo(() => new Set(defrosts.flatMap((d) => d.raised)), [defrosts]);
   const excursions = live ? findExcursions(cargo, legs, th) : analysis.cargoExcursions;
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -292,14 +289,11 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
                 </g>
               )}
               {defrosts.map((d) => (
-                <g key={d.start}>
-                  <path d={linePath(container.filter((r) => r.t >= d.start && r.t <= d.end), x, y, Infinity)} className="line defrost-line" />
-                  <line x1={x((d.start + d.end) / 2)} x2={x((d.start + d.end) / 2)} y1={top + plot.h - 7} y2={top + plot.h} className="defrost-mark" />
-                </g>
+                <line key={d.start} x1={x((d.start + d.end) / 2)} x2={x((d.start + d.end) / 2)} y1={top + plot.h - 7} y2={top + plot.h} className="defrost-mark" />
               ))}
               <line x1={M.left} x2={M.left + plot.w} y1={y(th.setpointC)} y2={y(th.setpointC)} className="setpoint" />
               <path d={linePath(supply, x, y, gapMs)} className="line supply-line" />
-              <path d={linePath(container, x, y, gapMs, raised)} className="line container-line" />
+              <path d={linePath(container, x, y, gapMs)} className="line container-line" />
               <path d={linePath(cargo, x, y, gapMs)} className="line cargo-line" />
               {live && <line x1={x(live.now)} x2={x(live.now)} y1={top - 34} y2={top + plot.h} className="now" />}
 
