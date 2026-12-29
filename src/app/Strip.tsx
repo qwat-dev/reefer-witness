@@ -10,7 +10,7 @@ import type { Formatters, Texts } from './text.ts';
 export type Domain = readonly [number, number];
 const HOUR = 3_600_000;
 const NONE: Reading[] = [];
-const M = { bottom: 58, left: 46 };
+export const M = { bottom: 58, left: 46, right: 44 };
 /** Two rows of terminal moves above the custody bar. */
 const MOVES = 34;
 /** Height of the custody bar. */
@@ -163,7 +163,7 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
 
   const up = shipment.milestones.length > 0 ? MOVES : 0;
   // The name of the last stage may need the margin.
-  const right = up > 0 ? 44 : 14;
+  const right = up > 0 ? M.right : 14;
   const top = 66 + up;
   // Leaves room for the headline, so the whole chart fits on the first screen.
   const height = up + (width < 600 ? 350 : Math.round(Math.min(680, Math.max(350, screen * 0.42))));

@@ -14,6 +14,7 @@ import { SideSwitch, wording } from './ShipmentView.tsx';
 import { Legend, Strip } from './Strip.tsx';
 import { texts, tripTexts } from './text.ts';
 import type { Formatters, Side } from './text.ts';
+import { Voyage } from './Voyage.tsx';
 
 function Severity({ shipment, p, t, f }: PanelProps) {
   const { input, analysis, papers } = shipment;
@@ -64,7 +65,9 @@ export function Proof({ side, onSide, f, Go, id }: { side: Side; onSide: (side: 
       <p className="proof-id"><span className="container-number">{item.container}</span> {cargoName(item.cargo, lang)}, {item.from} – {item.to} <AlertTags alerts={item.alerts} lang={lang} /></p>
       <Metrics shipment={shipment} t={t} f={f} />
       <div className="chart-head"><Legend shipment={shipment} t={t} f={f} /></div>
-      <Strip live={null} shipment={shipment} domain={[legs[0]!.start, legs.at(-1)!.end]} pins={pins} selected={selected} onSelect={(n) => setSelected(selected === n ? null : n)} t={t} f={f} />
+      <Voyage shipment={shipment} from={item.from} to={item.to} f={f}>
+        <Strip live={null} shipment={shipment} domain={[legs[0]!.start, legs.at(-1)!.end]} pins={pins} selected={selected} onSelect={(n) => setSelected(selected === n ? null : n)} t={t} f={f} />
+      </Voyage>
       <div className="proof-body" aria-live="polite">
         <div>
           <h3>{h.proof.findings}</h3>

@@ -37,7 +37,7 @@ Useful files in `src/app/`:
 | `trips.ts`, `cases.ts` | The 364 sample containers: a light index, and readings generated when one is opened |
 | `finder.ts`, `alerts.ts` | The cascade, the search and the alerts, without interface |
 | `metrics.ts` | Key figures and the technical audit: defrost cycles, reception, gaps and drift |
-| `Voyage.tsx`, `voyage.mp4` | The trip on the front page: a film of the container from truck to truck, with the readings of a sample trip drawn over it. It can be paused or dragged, and stays still for people who ask for less motion |
+| `Voyage.tsx` | The trip under the chart of the front page: a truck, a crane, a ship and another truck move the sample container along the dates of the chart. It can be paused, and stays still for people who ask for less motion. The analysis pages do not use it |
 | `Proof.tsx` | The worked example of the front page |
 | `Account.tsx` | Sign-up, sign-in, the code sent by email, and password recovery |
 | `Shared.tsx` | Creating a link for one address, and the page that opens it with a PIN |
@@ -120,8 +120,6 @@ Today the container's log is uploaded as a file. Some carriers also deliver it t
 **An Excel file becomes CSV before it is sealed.** The database fingerprints that CSV. The app also records the name and fingerprint of the original workbook, computed in the browser, so the person should keep it.
 
 **No library for Excel.** A log only needs the cells of one sheet. The reader is about 130 lines, is tested, and adds no dependency.
-
-**The film of the front page is illustrative.** Its pictures were made with AI: the first frames with Nano Banana, through Higgsfield, and their movement with Gemini. The four clips were trimmed, joined with ffmpeg and stripped of sound. The page draws the temperature, the container out of range and the satellite signal over the film, from the same readings as the chart. Ships do report containers by satellite, but this app does not receive that signal; the note under the film says it is an illustration. The film is 4 MB, loads only when it is on screen, and the chart tells the same trip if it cannot play.
 
 ## Built with the AWS Amplify skill
 

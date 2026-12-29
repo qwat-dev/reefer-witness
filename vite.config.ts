@@ -21,7 +21,6 @@ const contentSecurityPolicy: Plugin = {
         "style-src 'self'",
         `connect-src 'self'${backendUrl && ` ${new URL(backendUrl).origin}`}`,
         "img-src 'self' data:",
-        "media-src 'self'",
         "font-src 'self' data:",
         "base-uri 'none'",
         "form-action 'self'",

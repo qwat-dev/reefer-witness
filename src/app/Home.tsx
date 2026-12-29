@@ -8,7 +8,6 @@ import { OWN, SIGNUP } from './address.ts';
 import { ownTexts } from './ownText.ts';
 import { Proof } from './Proof.tsx';
 import type { Formatters, Side } from './text.ts';
-import { Voyage } from './Voyage.tsx';
 
 /** Both sides have something to say about this one. */
 const PROOF = '03-sensors-disagree';
@@ -38,8 +37,6 @@ export function Home({ side, onSide, f, Go }: { side: Side; onSide: (side: Side)
           <p className="formats">{h.formats}</p>
         </div>
       </section>
-
-      <Voyage id={FINISHED} f={f} Go={Go} />
 
       <Proof side={side} onSide={onSide} f={f} Go={Go} id={PROOF} />
 
