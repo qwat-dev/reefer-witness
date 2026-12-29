@@ -93,9 +93,9 @@ export interface Texts {
 }
 
 const en: Texts = {
-  legs: { packhouse: 'Plant', transit: 'Transit to port', port: 'Port of origin', sea: 'Sea voyage', arrival: 'Port of destination', destination: 'Destination' },
-  legShort: { transit: 'Transit', port: 'Port', sea: 'Sea', arrival: 'Port' },
-  legWhere: { packhouse: 'at the plant', transit: 'on the way to the port', port: 'at the port', sea: 'at sea', arrival: 'at the port of destination', destination: 'at destination' },
+  legs: { packhouse: 'Plant', transit: 'Transit to port', port: 'Port of origin', sea: 'Sea voyage', arrival: 'Port of destination', inland: 'Transit to the buyer', destination: 'Destination' },
+  legShort: { transit: 'Transit', port: 'Port', sea: 'Sea', arrival: 'Port', inland: 'Transit' },
+  legWhere: { packhouse: 'at the plant', transit: 'on the way to the port', port: 'at the port', sea: 'at sea', arrival: 'at the port of destination', inland: 'on the way to the buyer', destination: 'at destination' },
   custodian: { shipper: 'Exporter', carrier: 'Carrier', consignee: 'Buyer' },
   headline: {
     exporter: {
@@ -252,9 +252,9 @@ const en: Texts = {
 };
 
 const es: Texts = {
-  legs: { packhouse: 'Planta', transit: 'Tránsito al puerto', port: 'Puerto de origen', sea: 'Viaje por mar', arrival: 'Puerto de destino', destination: 'Destino' },
-  legShort: { transit: 'Tránsito', port: 'Puerto', sea: 'Mar', arrival: 'Puerto' },
-  legWhere: { packhouse: 'en la planta', transit: 'camino al puerto', port: 'en el puerto', sea: 'en altamar', arrival: 'en el puerto de destino', destination: 'en destino' },
+  legs: { packhouse: 'Planta', transit: 'Tránsito al puerto', port: 'Puerto de origen', sea: 'Viaje por mar', arrival: 'Puerto de destino', inland: 'Tránsito al comprador', destination: 'Destino' },
+  legShort: { transit: 'Tránsito', port: 'Puerto', sea: 'Mar', arrival: 'Puerto', inland: 'Tránsito' },
+  legWhere: { packhouse: 'en la planta', transit: 'camino al puerto', port: 'en el puerto', sea: 'en altamar', arrival: 'en el puerto de destino', inland: 'camino al comprador', destination: 'en destino' },
   custodian: { shipper: 'Exportador', carrier: 'Naviera', consignee: 'Comprador' },
   headline: {
     exporter: {

@@ -6,7 +6,7 @@ import { featured, record } from '../src/app/trips.ts';
 
 const TOLD: Record<string, { title: string; expected: { mainLegId: string | null; findings: string[] } }> = {
   '01-failure-at-sea': { title: 'Cherries: cooling failure at sea', expected: { mainLegId: 'sea', findings: ['CONTAINER_CONFIRMS_CARGO'] } },
-  '02-warm-before-handover': { title: 'Frozen salmon: loaded too warm', expected: { mainLegId: 'packhouse', findings: ['NO_CARRIER_EXCURSION', 'EXCURSION_BEFORE_HANDOVER'] } },
+  '02-warm-before-handover': { title: 'Frozen salmon: loaded too warm', expected: { mainLegId: 'transit', findings: ['NO_CARRIER_EXCURSION', 'EXCURSION_BEFORE_HANDOVER'] } },
   '03-sensors-disagree': { title: 'Lemons: sensors disagree at the port', expected: { mainLegId: 'port', findings: ['CONTAINER_CONTRADICTS_CARGO', 'CARGO_DATA_GAP'] } },
   '04-late-arrival': { title: 'Chilled pork: cold, but twelve days late', expected: { mainLegId: null, findings: ['DELIVERED_LATE', 'NO_CARRIER_EXCURSION'] } },
 };

@@ -8,17 +8,10 @@
   "plannedDelivery": "2026-12-24T20:00:00.000Z",
   "legs": [
     {
-      "id": "packhouse",
-      "name": "Plant",
-      "custodian": "shipper",
-      "start": "2026-11-20T08:00:00.000Z",
-      "end": "2026-11-20T20:00:00.000Z"
-    },
-    {
       "id": "transit",
       "name": "Road to San Vicente",
       "custodian": "shipper",
-      "start": "2026-11-20T20:00:00.000Z",
+      "start": "2026-11-20T08:00:00.000Z",
       "end": "2026-11-21T08:00:00.000Z"
     },
     {
@@ -43,8 +36,8 @@
       "end": "2026-12-24T20:00:00.000Z"
     },
     {
-      "id": "destination",
-      "name": "Yokohama warehouse",
+      "id": "inland",
+      "name": "Road to the buyer",
       "custodian": "consignee",
       "start": "2026-12-24T20:00:00.000Z",
       "end": "2026-12-25T20:00:00.000Z"
@@ -58,7 +51,7 @@
     "maxGapMin": 90
   },
   "expected": {
-    "mainLegId": "packhouse",
+    "mainLegId": "transit",
     "findings": [
       "NO_CARRIER_EXCURSION",
       "EXCURSION_BEFORE_HANDOVER"

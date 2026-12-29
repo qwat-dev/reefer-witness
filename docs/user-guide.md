@@ -26,14 +26,14 @@ Four of the samples tell a story step by step:
 | Sample | What happens | What it teaches |
 | --- | --- | --- |
 | `RWSU4829157`, cherries | The cooling fails at sea and both records show it | A claim that holds |
-| `RWSU6130472`, frozen salmon | It was loaded too warm | The failure came before the carrier had the cargo |
+| `RWSU6130472`, frozen salmon | It was already too warm on the road to the port | The failure came before the carrier had the cargo |
 | `RWSU2705861`, lemons | The recorder warms up at the port and the container's log does not | Evidence that can be disputed |
 | `RWSU9053214`, chilled pork | It never lost its cold, but arrived 12 days late | A claim for delay |
 
 - The **red** line is the recorder that travelled with the cargo. The **blue** line is the return air of the container unit and the **green** one its supply air. The shaded band is the allowed range and the dashed line is the set point.
 - The faint blue peaks, with a mark at the bottom, are **defrost cycles**: short, regular rises of the return air. They are drawn apart, never removed.
 - The figures above the chart are the time out of range, the degree-hours over the limit, the highest temperature and the total time without readings.
-- In the samples, the bar also separates the road to the port and the port of destination, and the marks above it show gate-in, loading, discharge and gate-out. The form does not ask for those dates, so your own cases show four stages: plant, port of origin, sea voyage and destination.
+- In the samples, the bar follows the whole route: road to the port, port, sea voyage, port of destination and road to the buyer, and the marks above it show gate-in, loading, discharge and gate-out. The form does not ask for those dates, so your own cases show four stages: plant, port of origin, sea voyage and destination.
 - The bar above the chart shows who held the cargo at each stage.
 - Each numbered argument points to its evidence. Select it to zoom in.
 - **Read the evidence as** switches between the exporter's side (what to collect) and the carrier's side (what a technical audit observes).

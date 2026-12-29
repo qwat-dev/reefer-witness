@@ -9,7 +9,7 @@ import type { Formatters, Texts } from './text.ts';
 export type Domain = readonly [number, number];
 const HOUR = 3_600_000;
 const NONE: Reading[] = [];
-const M = { right: 14, bottom: 58, left: 46 };
+const M = { bottom: 58, left: 46 };
 /** Two rows of terminal moves above the custody bar. */
 const MOVES = 34;
 
@@ -152,10 +152,12 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
   useEffect(() => setCursor(null), [shipment]);
 
   const up = shipment.milestones.length > 0 ? MOVES : 0;
+  // The name of the last stage may need the margin.
+  const right = up > 0 ? 44 : 14;
   const top = 66 + up;
   // Leaves room for the headline, so the whole chart fits on the first screen.
   const height = up + (width < 600 ? 350 : Math.round(Math.min(680, Math.max(350, screen * 0.42))));
-  const plot = { w: Math.max(0, width - M.left - M.right), h: height - top - M.bottom };
+  const plot = { w: Math.max(0, width - M.left - right), h: height - top - M.bottom };
   const [yMin, yMax] = useMemo(() => {
     // A loop, because a long file has too many readings to spread into Math.max.
     let min = th.setpointC - th.toleranceC - 0.5;
@@ -188,7 +190,7 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
 
   function point(e: PointerEvent<SVGSVGElement>) {
     const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
-    if (px < M.left || px > width - M.right) return setCursor(null);
+    if (px < M.left || px > width - right) return setCursor(null);
     const time = shown[0] + ((px - M.left) / plot.w) * (shown[1] - shown[0]);
     setCursor(Math.round(time / (HOUR / 2)) * (HOUR / 2));
   }
@@ -228,8 +230,8 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
             <defs>
               <clipPath id={`${id}plot`}>
                 <rect x={M.left} y={0} width={plot.w} height={height} />
-                {/* Names above the bar may start over the scale. */}
-                <rect x={0} y={0} width={M.left} height={up} />
+                {/* Names above the bar may use the margins. */}
+                <rect x={0} y={0} width={width} height={up} />
               </clipPath>
               <pattern id={`${id}hatch`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <line x1="0" y1="0" x2="0" y2="7" className="hatch" />
@@ -279,7 +281,7 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
                   />
                 );
               })}
-              {legs.slice(1).filter((l) => l.id !== 'transit').map((l) => (
+              {legs.slice(1).map((l) => (
                 <line key={l.id} x1={x(l.start)} x2={x(l.start)} y1={top - 34} y2={top + plot.h} className="handover" />
               ))}
               {plannedX !== null && (
@@ -317,8 +319,9 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
                         {fitting}
                       </text>
                     )}
-                    {/* The road takes hours in a trip of weeks: its name goes beside the bar. */}
-                    {!fitting && l.id === 'transit' && up > 0 && <text x={x1 - 5} y={27} textAnchor="end" className="move-name">{t.legShort[l.id]}</text>}
+                    {/* The road takes hours in a trip of weeks: its name goes above the bar, away from the port. */}
+                    {!fitting && l.id === 'transit' && <text x={x1 - 5} y={27} textAnchor="end" className="move-name">{t.legShort[l.id]}</text>}
+                    {!fitting && l.id === 'inland' && <text x={x0 + 5} y={27} className="move-name">{t.legShort[l.id]}</text>}
                   </g>
                 );
               })}

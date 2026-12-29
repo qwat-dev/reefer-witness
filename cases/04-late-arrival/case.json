@@ -8,17 +8,10 @@
   "plannedDelivery": "2026-12-22T20:00:00.000Z",
   "legs": [
     {
-      "id": "packhouse",
-      "name": "Plant",
-      "custodian": "shipper",
-      "start": "2026-11-20T08:00:00.000Z",
-      "end": "2026-11-20T20:00:00.000Z"
-    },
-    {
       "id": "transit",
       "name": "Road to San Antonio",
       "custodian": "shipper",
-      "start": "2026-11-20T20:00:00.000Z",
+      "start": "2026-11-20T08:00:00.000Z",
       "end": "2026-11-21T08:00:00.000Z"
     },
     {
@@ -43,8 +36,8 @@
       "end": "2027-01-03T20:00:00.000Z"
     },
     {
-      "id": "destination",
-      "name": "Busan warehouse",
+      "id": "inland",
+      "name": "Road to the buyer",
       "custodian": "consignee",
       "start": "2027-01-03T20:00:00.000Z",
       "end": "2027-01-04T20:00:00.000Z"
