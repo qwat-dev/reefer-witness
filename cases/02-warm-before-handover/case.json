@@ -1,0 +1,48 @@
+{
+  "id": "02-warm-before-handover",
+  "title": "Fruit loaded before it was cold",
+  "synthetic": true,
+  "legs": [
+    {
+      "id": "packhouse",
+      "name": "Packhouse",
+      "custodian": "shipper",
+      "start": "2026-11-02T08:00:00.000Z",
+      "end": "2026-11-03T08:00:00.000Z"
+    },
+    {
+      "id": "port",
+      "name": "Port of loading",
+      "custodian": "carrier",
+      "start": "2026-11-03T08:00:00.000Z",
+      "end": "2026-11-04T20:00:00.000Z"
+    },
+    {
+      "id": "sea",
+      "name": "Sea voyage",
+      "custodian": "carrier",
+      "start": "2026-11-04T20:00:00.000Z",
+      "end": "2026-11-19T20:00:00.000Z"
+    },
+    {
+      "id": "destination",
+      "name": "Destination warehouse",
+      "custodian": "consignee",
+      "start": "2026-11-19T20:00:00.000Z",
+      "end": "2026-11-20T20:00:00.000Z"
+    }
+  ],
+  "thresholds": {
+    "setpointC": 0,
+    "toleranceC": 1.5,
+    "minExcursionMin": 120,
+    "maxGapMin": 90
+  },
+  "expected": {
+    "mainLegId": "packhouse",
+    "findings": [
+      "NO_CARRIER_EXCURSION",
+      "EXCURSION_BEFORE_HANDOVER"
+    ]
+  }
+}
