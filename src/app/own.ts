@@ -71,7 +71,9 @@ export function guessColumns(text: string): Columns {
   const timeColumn = headers.find((h) => /time|date|fecha|hora/i.test(h)) ?? headers[0] ?? '';
   const others = headers.filter((h) => h !== timeColumn);
   const tempColumn = others.find((h) => /return|retorno/i.test(h)) ?? others.find((h) => /temp|°|celsius|fahrenheit/i.test(h)) ?? others[0] ?? '';
-  return { timeColumn, tempColumn, unit: /°\s*f|fahrenheit|[\s_([]f[\s)\]]*$/i.test(tempColumn) ? 'F' : 'C' };
+  // "Temp (°F)" and "Fahrenheit" say it anywhere; a lone "f", as in "temp_f", only at the end.
+  const fahrenheit = /°\s*f|fahrenheit/i.test(tempColumn) || /[\s_([]f[\s)\]]*$/i.test(tempColumn);
+  return { timeColumn, tempColumn, unit: fahrenheit ? 'F' : 'C' };
 }
 
 /** Keeps every byte, so the fingerprint of the text is the fingerprint of the file. Null when it is not UTF-8 text. */
