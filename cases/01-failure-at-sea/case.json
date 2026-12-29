@@ -2,39 +2,43 @@
   "id": "01-failure-at-sea",
   "title": "Cooling failure at sea",
   "synthetic": true,
+  "cargo": "cherries",
+  "from": "San Antonio",
+  "to": "Shanghai",
+  "plannedDelivery": "2026-12-15T20:00:00.000Z",
   "legs": [
     {
       "id": "packhouse",
       "name": "Packhouse",
       "custodian": "shipper",
-      "start": "2026-11-02T08:00:00.000Z",
-      "end": "2026-11-03T08:00:00.000Z"
+      "start": "2026-11-20T08:00:00.000Z",
+      "end": "2026-11-21T08:00:00.000Z"
     },
     {
       "id": "port",
-      "name": "Port of loading",
+      "name": "Port of San Antonio",
       "custodian": "carrier",
-      "start": "2026-11-03T08:00:00.000Z",
-      "end": "2026-11-04T20:00:00.000Z"
+      "start": "2026-11-21T08:00:00.000Z",
+      "end": "2026-11-22T20:00:00.000Z"
     },
     {
       "id": "sea",
       "name": "Sea voyage",
       "custodian": "carrier",
-      "start": "2026-11-04T20:00:00.000Z",
-      "end": "2026-11-19T20:00:00.000Z"
+      "start": "2026-11-22T20:00:00.000Z",
+      "end": "2026-12-15T20:00:00.000Z"
     },
     {
       "id": "destination",
-      "name": "Destination warehouse",
+      "name": "Shanghai warehouse",
       "custodian": "consignee",
-      "start": "2026-11-19T20:00:00.000Z",
-      "end": "2026-11-20T20:00:00.000Z"
+      "start": "2026-12-15T20:00:00.000Z",
+      "end": "2026-12-16T20:00:00.000Z"
     }
   ],
   "thresholds": {
-    "setpointC": 0,
-    "toleranceC": 1.5,
+    "setpointC": -0.5,
+    "toleranceC": 1,
     "minExcursionMin": 120,
     "maxGapMin": 90
   },

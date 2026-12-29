@@ -14,11 +14,12 @@ for (const id of readdirSync(root).sort()) {
       container: parseCsv(read('container.csv'), { timeColumn: 'timestamp', tempColumn: 'return_air_c', unit: 'C' }),
       legs: meta.legs.map((l: { start: string; end: string }) => ({ ...l, start: Date.parse(l.start), end: Date.parse(l.end) })),
       thresholds: meta.thresholds,
+      plannedDelivery: Date.parse(meta.plannedDelivery),
     });
     assert.equal(result.mainLegId, meta.expected.mainLegId);
     assert.deepEqual(result.findings.map((f) => f.code).sort(), [...meta.expected.findings].sort());
-    assert.equal(result.cargoExcursions.length, 1);
+    assert.equal(result.cargoExcursions.length, meta.expected.mainLegId ? 1 : 0);
   });
 }
 
-test('there are three demo cases', () => assert.equal(readdirSync(root).length, 3));
+test('there are four demo cases', () => assert.equal(readdirSync(root).length, 4));

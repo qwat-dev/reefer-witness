@@ -1,0 +1,52 @@
+{
+  "id": "04-late-arrival",
+  "title": "Cold, but twelve days late",
+  "synthetic": true,
+  "cargo": "cherries",
+  "from": "San Antonio",
+  "to": "Shanghai",
+  "plannedDelivery": "2026-12-15T20:00:00.000Z",
+  "legs": [
+    {
+      "id": "packhouse",
+      "name": "Packhouse",
+      "custodian": "shipper",
+      "start": "2026-11-20T08:00:00.000Z",
+      "end": "2026-11-21T08:00:00.000Z"
+    },
+    {
+      "id": "port",
+      "name": "Port of San Antonio",
+      "custodian": "carrier",
+      "start": "2026-11-21T08:00:00.000Z",
+      "end": "2026-11-22T20:00:00.000Z"
+    },
+    {
+      "id": "sea",
+      "name": "Sea voyage",
+      "custodian": "carrier",
+      "start": "2026-11-22T20:00:00.000Z",
+      "end": "2026-12-27T20:00:00.000Z"
+    },
+    {
+      "id": "destination",
+      "name": "Shanghai warehouse",
+      "custodian": "consignee",
+      "start": "2026-12-27T20:00:00.000Z",
+      "end": "2026-12-28T20:00:00.000Z"
+    }
+  ],
+  "thresholds": {
+    "setpointC": -0.5,
+    "toleranceC": 1,
+    "minExcursionMin": 120,
+    "maxGapMin": 90
+  },
+  "expected": {
+    "mainLegId": null,
+    "findings": [
+      "DELIVERED_LATE",
+      "NO_CARRIER_EXCURSION"
+    ]
+  }
+}

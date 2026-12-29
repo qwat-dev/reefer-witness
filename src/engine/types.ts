@@ -33,6 +33,8 @@ export interface CaseInput {
   container: Reading[];
   legs: CustodyLeg[];
   thresholds: Thresholds;
+  /** Agreed delivery time. Without it, delays are not assessed. */
+  plannedDelivery?: number;
 }
 
 export interface LegShare {
@@ -67,7 +69,8 @@ export type FindingCode =
   | 'CONTAINER_DATA_MISSING'
   | 'CARGO_DATA_GAP'
   | 'CARGO_COVERAGE_INCOMPLETE'
-  | 'CONTAINER_CONFIRMS_CARGO';
+  | 'CONTAINER_CONFIRMS_CARGO'
+  | 'DELIVERED_LATE';
 
 export interface Finding {
   code: FindingCode;

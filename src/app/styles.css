@@ -47,12 +47,12 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .langs button { color: var(--muted); padding: 8px 0; border-bottom: 2px solid transparent; }
 .langs button[aria-pressed='true'] { color: var(--ink); border-color: var(--ink); }
 
-.cases { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.cases { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .cases button { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 10px 18px; color: var(--muted); font-weight: 500; line-height: 1.25; position: relative; }
 .cases button + button { border-left: 1px solid var(--rule); }
 .cases button:hover, .cases button[aria-pressed='true'] { color: var(--ink); }
 .cases button[aria-pressed='true']::after { content: ''; position: absolute; inset: auto 0 -1px; height: 3px; background: var(--ink); }
-.spark { width: 96px; height: 28px; flex: none; }
+.spark { width: 72px; height: 28px; flex: none; }
 .spark path { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .cases [aria-pressed='true'] .spark path { stroke: var(--cargo); }
 
@@ -94,6 +94,7 @@ h1 { font-size: clamp(1.8rem, 3.7vw, 3.15rem); line-height: 1.07; font-weight: 6
 .container-line { stroke: var(--container); stroke-width: 1.5; }
 .cargo-line { stroke: var(--cargo); }
 .handover { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 4; }
+.planned { stroke: var(--ink); stroke-width: 2.5; }
 .cursor { stroke: var(--ink); }
 .dot { stroke: var(--panel); stroke-width: 2; }
 .cargo-dot { fill: var(--cargo); }
@@ -153,14 +154,17 @@ th:first-child { text-align: left; }
 thead th { position: sticky; top: 0; background: var(--ground); font-weight: 600; }
 footer { margin-top: 32px; font-size: 0.89rem; color: var(--muted); max-width: 78ch; }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
+  .cases { grid-template-columns: 1fr 1fr; }
+  .cases button:nth-child(3) { border-left: 0; }
+  .cases button:nth-child(n + 3) { border-top: 1px solid var(--rule); }
   .verdict { flex-direction: column; align-items: stretch; }
   .columns { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   header { padding: 12px 0; }
   .cases button { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; padding: 12px 10px; font-size: 0.86rem; }
-  .cases button:first-child { padding-left: 0; }
+  .cases button:nth-child(odd) { padding-left: 0; }
   .spark { width: 100%; max-width: 96px; }
   .chart { margin-inline: -16px; border-radius: 0; }
   .chart-note { padding-left: 4px; }

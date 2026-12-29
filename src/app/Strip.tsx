@@ -104,6 +104,9 @@ export function Strip({ shipment, domain, pins, selected, onSelect, t, f }: Prop
   const low = th.setpointC - th.toleranceC;
   const { ticks, hourly } = dayTicks(shown, plot.w);
 
+  const late = analysis.findings.some((finding) => finding.code === 'DELIVERED_LATE');
+  const plannedX = late && input.plannedDelivery !== undefined ? x(input.plannedDelivery) : null;
+
   const at = cursor === null ? undefined : nearest(input.cargo, cursor);
   const near = (r: Reading | undefined) => (r && cursor !== null && Math.abs(r.t - cursor) <= gapMs ? r : undefined);
   const cargoAt = near(at);
@@ -197,6 +200,13 @@ export function Strip({ shipment, domain, pins, selected, onSelect, t, f }: Prop
               {legs.slice(1).map((l) => (
                 <line key={l.id} x1={x(l.start)} x2={x(l.start)} y1={M.top - 34} y2={M.top + plot.h} className="handover" />
               ))}
+              {plannedX !== null && (
+                <g>
+                  <rect x={plannedX} width={Math.max(0, x(shipment.delivery) - plannedX)} y={M.top} height={plot.h} className="excess" />
+                  <line x1={plannedX} x2={plannedX} y1={M.top} y2={M.top + plot.h} className="planned" />
+                  <text x={plannedX - 9} y={M.top + 20} textAnchor="end" className="note halo">{t.planned}</text>
+                </g>
+              )}
               <path d={linePath(input.container, x, y, gapMs)} className="line container-line" />
               <path d={linePath(input.cargo, x, y, gapMs)} className="line cargo-line" />
 

@@ -7,9 +7,9 @@
 
 Cross-examines the temperature logs of a refrigerated container before the carrier does.
 
-When fruit arrives damaged, a small exporter has days to gather evidence. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, and lists the weak points of the exporter's own case.
+Built around Chilean cherries, which cross the Pacific on dedicated ships in about 23 days. When a container arrives warm or late, a small exporter has days to gather evidence. Reefer Witness compares the recorder that travelled with the cargo against the container's own log, finds who had custody when the cold chain failed, and lists the weak points of the exporter's own case.
 
-**Status:** analysis engine and interface with three sample shipments. Uploading your own files, accounts and the AWS Amplify deployment come next.
+**Status:** analysis engine and interface with four sample cherry shipments. Uploading your own files, accounts and the AWS Amplify deployment come next.
 
 ## Run it
 
@@ -33,13 +33,14 @@ It works in English and Spanish, by keyboard and on phones, and the address keep
 - Reads CSV files (`,` `;` or tab; °C or °F). Dates must be ISO: ambiguous ones are rejected, not guessed.
 - Finds warm and cold excursions and splits them between custody legs.
 - Reports what weakens the claim: excursions before handover, a container log that disagrees, data gaps and incomplete coverage.
+- Measures the delay against the agreed delivery date, even when the cold never failed.
 - Calculates the Chilean notice deadlines (Commercial Code, article 1027).
 
 The rules are deterministic, so the same files always give the same result.
 
 ## Limits
 
-- Thresholds in `cases/` are demo values. Use the limits agreed for your product and contract.
+- The set point in `cases/` follows the UC Davis optimum for cherries (-0.5 ± 0.5 °C). The tolerance is a demo value. Use the limits agreed for your product and contract.
 - The engine shows when temperatures left the range. It does not prove that this caused the damage.
 - Deadlines depend on the applicable law and contract. This is not legal advice.
 

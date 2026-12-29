@@ -49,6 +49,8 @@ function wording({ code, data }: Finding, side: Side, t: Texts, f: Formatters) {
     hours: f.hours(Number(data.minutes ?? 0)),
     temp: f.temp(Number(data.temperatureC ?? 0)),
     set: f.temp(Number(data.setpointC ?? 0)),
+    late: data.late === 1,
+    days: f.days(Number(data.minutes ?? 0)),
   })[side];
 }
 
@@ -95,6 +97,8 @@ export function App() {
   const pins = analysis.findings.map((finding, i) => ({ finding, number: i + 1, label: wording(finding, side, t, f).title }));
   const against = pins.filter((p) => p.finding.side === 'against');
   const supports = pins.filter((p) => p.finding.side === 'supports');
+  const verdict = verdictOf(analysis);
+  const lateBy = f.days((shipment.delivery - (input.plannedDelivery ?? shipment.delivery)) / 60_000);
   const main = [...analysis.cargoExcursions].sort((a, b) => b.degreeHours - a.degreeHours)[0];
 
   const totals = input.legs.map((leg) => ({
@@ -181,8 +185,8 @@ export function App() {
       <main>
         <div className="verdict">
           <div aria-live="polite">
-            <h1>{t.headline[side][verdictOf(analysis)](t.legWhere[analysis.mainLegId ?? ''] ?? '')}</h1>
-            <p>{main ? t.facts(f.hours(main.minutes), f.temp(main.peakC)) : t.noFacts}</p>
+            <h1>{t.headline[side][verdict](t.legWhere[analysis.mainLegId ?? ''] ?? '', lateBy)}</h1>
+            <p>{t.route} {main ? t.facts(f.hours(main.minutes), f.temp(main.peakC)) : verdict === 'late' ? t.lateFacts(lateBy) : t.noFacts}</p>
           </div>
           <fieldset className="switch">
             <legend>{t.sideLabel}</legend>
@@ -210,7 +214,7 @@ export function App() {
 
         <div className="columns">
           <div className="reading">
-            {side === 'exporter' && against.length === 0 ? sections.reverse() : sections}
+            {side === 'exporter' && (against.length === 0 || verdict === 'late') ? sections.reverse() : sections}
             <section>
               <h2>{t.deadlines}</h2>
               <dl>

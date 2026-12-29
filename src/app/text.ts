@@ -16,7 +16,10 @@ export interface Texts {
   legShort: Record<string, string>;
   legWhere: Record<string, string>;
   custodian: Record<Custodian, string>;
-  headline: Record<Side, Record<Verdict, (where: string) => string>>;
+  headline: Record<Side, Record<Verdict, (where: string, days: string) => string>>;
+  route: string;
+  lateFacts: (days: string) => string;
+  planned: string;
   facts: (hours: string, peak: string) => string;
   noFacts: string;
   sideLabel: string;
@@ -37,7 +40,7 @@ export interface Texts {
   nothingAgainst: string;
   nothingSupports: string;
   weight: Record<Finding['weight'], string>;
-  findings: Record<FindingCode, (v: { peak: string; hours: string; temp: string; set: string }) => FindingText>;
+  findings: Record<FindingCode, (v: { peak: string; hours: string; temp: string; set: string; days: string; late: boolean }) => FindingText>;
   custody: string;
   custodyHelp: string;
   degreeHours: string;
@@ -54,27 +57,33 @@ export interface Texts {
 const en: Texts = {
   caseTitles: {
     '01-failure-at-sea': 'Cooling failure at sea',
-    '02-warm-before-handover': 'Fruit loaded before it was cold',
+    '02-warm-before-handover': 'Cherries loaded warm',
     '03-sensors-disagree': 'Sensors disagree at the port',
+    '04-late-arrival': 'Cold, but 12 days late',
   },
-  legs: { packhouse: 'Packhouse', port: 'Port of loading', sea: 'Sea voyage', destination: 'Destination' },
+  legs: { packhouse: 'Packhouse', port: 'Port of San Antonio', sea: 'Sea voyage', destination: 'Shanghai' },
   legShort: { port: 'Port', sea: 'Sea' },
-  legWhere: { packhouse: 'at the packhouse', port: 'at the port', sea: 'at sea', destination: 'at the destination' },
+  legWhere: { packhouse: 'at the packhouse', port: 'at the port', sea: 'at sea', destination: 'in Shanghai' },
   custodian: { shipper: 'Exporter', carrier: 'Carrier', consignee: 'Buyer' },
   headline: {
     exporter: {
       holds: (w) => `The cargo warmed up ${w}, and the container’s own log confirms it`,
       contested: (w) => `The cargo warmed up ${w}, but the evidence can be disputed`,
       weak: (w) => `The cargo left its range ${w}, and that weakens a claim against the carrier`,
+      late: (_, d) => `The cherries arrived ${d} late, though they never lost their cold`,
       clean: () => 'The cargo stayed in range for the whole trip',
     },
     carrier: {
       holds: (w) => `Our own log shows the container warmed up ${w}`,
       contested: () => 'Your recorder and our container tell different stories',
-      weak: () => 'The fruit was already warm before we received it',
+      weak: () => 'The cherries were already warm before we received them',
+      late: () => 'The ship was late, but the cold chain never broke',
       clean: () => 'The records show no temperature failure',
     },
   },
+  route: 'Cherries from San Antonio to Shanghai.',
+  lateFacts: (d) => `Delivered ${d} after the planned date.`,
+  planned: 'Planned arrival',
   facts: (h, p) => `Outside the allowed range for ${h}, with a peak of ${p}.`,
   noFacts: 'No reading left the allowed range for long enough to count.',
   sideLabel: 'Read the evidence as',
@@ -96,13 +105,16 @@ const en: Texts = {
   nothingSupports: 'Nothing in the container’s log backs this claim.',
   weight: { high: 'Serious', medium: 'Moderate', low: 'Minor' },
   findings: {
-    NO_CARRIER_EXCURSION: () => ({
-      exporter: { title: 'No failure while the carrier had the cargo', body: 'Before filing, look for another cause, such as delay, ventilation or packing.' },
+    NO_CARRIER_EXCURSION: (v) => ({
+      exporter: {
+        title: 'No cooling failure while the carrier had the cargo',
+        body: v.late ? 'Base the claim on the delay. A claim for lost cold would contradict your own recorder.' : 'Before filing, look for another cause, such as ventilation or packing.',
+      },
       carrier: { title: '“Nothing went wrong on our watch”', body: 'The cargo recorder stayed in range from handover to delivery.' },
     }),
     EXCURSION_BEFORE_HANDOVER: (v) => ({
       exporter: { title: 'Out of range before handover', body: `It lasted ${v.hours} and peaked at ${v.peak}. Collect the precooling records and the pulp temperatures taken at loading.` },
-      carrier: { title: '“You gave us warm fruit”', body: `The recorder shows ${v.hours} out of range, with a peak of ${v.peak}, before we received the cargo.` },
+      carrier: { title: '“You gave us warm cherries”', body: `The recorder shows ${v.hours} out of range, with a peak of ${v.peak}, before we received the cargo.` },
     }),
     OUT_OF_RANGE_AT_HANDOVER: (v) => ({
       exporter: { title: 'Out of range at handover', body: `The first reading was ${v.temp} against a set point of ${v.set}. Look for a loading inspection that explains it.` },
@@ -128,6 +140,10 @@ const en: Texts = {
       exporter: { title: 'Two independent records agree', body: `The container’s return air also left the range while the cargo reached ${v.peak}. Ask for the full download and the alarm history.` },
       carrier: { title: 'The container’s log shows the same rise', body: 'Expect the argument to move from whether it happened to what caused it.' },
     }),
+    DELIVERED_LATE: (v) => ({
+      exporter: { title: `Delivered ${v.days} late`, body: 'Collect the booking with its announced transit time, the arrival notice, and the sale prices before and after that date.' },
+      carrier: { title: `The ship arrived ${v.days} late`, body: 'The date is on record. Expect the argument to be about the cause, the contract terms and the limits of liability.' },
+    }),
   },
   custody: 'Who held the cargo',
   custodyHelp: 'Select a stage to see it on the chart.',
@@ -135,7 +151,7 @@ const en: Texts = {
   deadlines: 'Written notice in Chile',
   visible: 'Visible damage',
   hidden: 'Hidden damage',
-  deadlineNote: (d) => `Counted from delivery on ${d}. Public holidays are not taken into account. Commercial Code, article 1027. Confirm which law governs your contract.`,
+  deadlineNote: (d) => `Counted from delivery on ${d}. Chilean public holidays are taken into account. Commercial Code, article 1027. Confirm which law governs your contract.`,
   readings: 'Readings as a table',
   readingsNote: (s, t) => `Showing ${s} of ${t} moments in this part of the trip.`,
   time: 'Time (UTC)',
@@ -145,27 +161,33 @@ const en: Texts = {
 const es: Texts = {
   caseTitles: {
     '01-failure-at-sea': 'Falla de frío en altamar',
-    '02-warm-before-handover': 'Fruta cargada sin enfriar',
-    '03-sensors-disagree': 'Sensores en desacuerdo en el puerto',
+    '02-warm-before-handover': 'Cerezas cargadas sin enfriar',
+    '03-sensors-disagree': 'Sensores en desacuerdo',
+    '04-late-arrival': 'Frías, pero 12 días tarde',
   },
-  legs: { packhouse: 'Packing', port: 'Puerto de carga', sea: 'Viaje por mar', destination: 'Destino' },
+  legs: { packhouse: 'Packing', port: 'Puerto San Antonio', sea: 'Viaje por mar', destination: 'Shanghái' },
   legShort: { port: 'Puerto', sea: 'Mar' },
-  legWhere: { packhouse: 'en el packing', port: 'en el puerto', sea: 'en altamar', destination: 'en destino' },
+  legWhere: { packhouse: 'en el packing', port: 'en el puerto', sea: 'en altamar', destination: 'en Shanghái' },
   custodian: { shipper: 'Exportador', carrier: 'Naviera', consignee: 'Comprador' },
   headline: {
     exporter: {
       holds: (w) => `La carga se calentó ${w} y el registro del contenedor lo confirma`,
       contested: (w) => `La carga se calentó ${w}, pero la evidencia es discutible`,
       weak: (w) => `La carga salió de rango ${w} y eso debilita un reclamo a la naviera`,
+      late: (_, d) => `Las cerezas llegaron ${d} tarde, aunque nunca perdieron el frío`,
       clean: () => 'La carga se mantuvo en rango todo el viaje',
     },
     carrier: {
       holds: (w) => `Nuestro propio registro muestra que el contenedor se calentó ${w}`,
       contested: () => 'Tu sensor y nuestro contenedor cuentan historias distintas',
-      weak: () => 'La fruta ya venía caliente antes de que la recibiéramos',
+      weak: () => 'Las cerezas ya venían calientes antes de que las recibiéramos',
+      late: () => 'El barco se atrasó, pero la cadena de frío nunca se cortó',
       clean: () => 'Los registros no muestran fallas de temperatura',
     },
   },
+  route: 'Cerezas de San Antonio a Shanghái.',
+  lateFacts: (d) => `Se entregaron ${d} después de la fecha prevista.`,
+  planned: 'Llegada prevista',
   facts: (h, p) => `Estuvo ${h} fuera del rango permitido, con un máximo de ${p}.`,
   noFacts: 'Ninguna lectura salió del rango el tiempo suficiente para contar.',
   sideLabel: 'Leer la evidencia como',
@@ -187,13 +209,16 @@ const es: Texts = {
   nothingSupports: 'Nada en el registro del contenedor respalda este reclamo.',
   weight: { high: 'Grave', medium: 'Moderado', low: 'Menor' },
   findings: {
-    NO_CARRIER_EXCURSION: () => ({
-      exporter: { title: 'Sin fallas mientras la naviera tuvo la carga', body: 'Antes de reclamar, busca otra causa, como retraso, ventilación o embalaje.' },
+    NO_CARRIER_EXCURSION: (v) => ({
+      exporter: {
+        title: 'El frío no falló mientras la naviera tuvo la carga',
+        body: v.late ? 'Basa el reclamo en el atraso. Alegar una pérdida de frío contradiría a tu propio sensor.' : 'Antes de reclamar, busca otra causa, como ventilación o embalaje.',
+      },
       carrier: { title: '«Con nosotros no falló nada»', body: 'El sensor de la carga se mantuvo en rango desde la recepción hasta la entrega.' },
     }),
     EXCURSION_BEFORE_HANDOVER: (v) => ({
       exporter: { title: 'Fuera de rango antes de la entrega a la naviera', body: `Duró ${v.hours} y llegó a ${v.peak}. Reúne los registros de preenfriado y las temperaturas de pulpa al cargar.` },
-      carrier: { title: '«Nos entregaron fruta caliente»', body: `El sensor muestra ${v.hours} fuera de rango, con un máximo de ${v.peak}, antes de que recibiéramos la carga.` },
+      carrier: { title: '«Nos entregaron cerezas calientes»', body: `El sensor muestra ${v.hours} fuera de rango, con un máximo de ${v.peak}, antes de que recibiéramos la carga.` },
     }),
     OUT_OF_RANGE_AT_HANDOVER: (v) => ({
       exporter: { title: 'Fuera de rango al entregarla a la naviera', body: `La primera lectura fue de ${v.temp}, con una consigna de ${v.set}. Busca una inspección de carga que lo explique.` },
@@ -219,6 +244,10 @@ const es: Texts = {
       exporter: { title: 'Dos registros independientes coinciden', body: `El aire de retorno también salió de rango mientras la carga llegaba a ${v.peak}. Pide la descarga completa y el historial de alarmas.` },
       carrier: { title: 'El registro del contenedor muestra la misma alza', body: 'La discusión pasará de si ocurrió a qué la causó.' },
     }),
+    DELIVERED_LATE: (v) => ({
+      exporter: { title: `Se entregó ${v.days} tarde`, body: 'Reúne la reserva con el tránsito anunciado, el aviso de llegada y los precios de venta antes y después de esa fecha.' },
+      carrier: { title: `El barco llegó ${v.days} tarde`, body: 'La fecha está registrada. La discusión será sobre la causa, el contrato y los límites de responsabilidad.' },
+    }),
   },
   custody: 'Quién tenía la carga',
   custodyHelp: 'Elige una etapa para verla en el gráfico.',
@@ -226,7 +255,7 @@ const es: Texts = {
   deadlines: 'Aviso por escrito en Chile',
   visible: 'Daño visible',
   hidden: 'Daño no visible',
-  deadlineNote: (d) => `Se cuenta desde la entrega del ${d}. No se consideran los feriados. Código de Comercio, artículo 1027. Confirma qué ley rige tu contrato.`,
+  deadlineNote: (d) => `Se cuenta desde la entrega del ${d}. Considera los feriados chilenos. Código de Comercio, artículo 1027. Confirma qué ley rige tu contrato.`,
   readings: 'Lecturas en tabla',
   readingsNote: (s, t) => `Se muestran ${s} de ${t} momentos de esta parte del viaje.`,
   time: 'Hora (UTC)',
@@ -246,6 +275,7 @@ export function formatters(lang: Lang) {
     number: (n: number) => upToOne.format(n),
     temp: (c: number) => `${one.format(Math.abs(c) < 0.05 ? 0 : c).replace('-', '−')}\u00a0°C`,
     hours: (minutes: number) => `${upToOne.format(minutes / 60)}\u00a0h`,
+    days: (minutes: number) => `${upToOne.format(minutes / 1440)}\u00a0${lang === 'es' ? 'días' : 'days'}`,
     day: (t: number) => day.format(t),
     moment: (t: number) => moment.format(t),
     longDay: (t: number) => longDay.format(t),

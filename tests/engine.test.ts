@@ -94,3 +94,16 @@ test('Chilean notice deadlines', () => {
   assert.equal(chileNoticeDeadlines('2026-12-31', ['2027-01-01']).visible, '2027-01-02');
   assert.throws(() => chileNoticeDeadlines('2026-13-01'), /not a real date/);
 });
+
+test('a delay counts only past one day, and only with an agreed date', () => {
+  const cargo = series(() => 0, 0, 60);
+  const container = series(() => 0, 10, 60);
+  const late: CustodyLeg[] = [legs[0]!, { ...legs[1]!, end: 60 * H }];
+  const run = (plannedDelivery?: number) =>
+    analyze({ cargo, container, legs: late, thresholds, ...(plannedDelivery === undefined ? {} : { plannedDelivery }) }).findings;
+  assert.ok(!run().some((f) => f.code === 'DELIVERED_LATE'));
+  assert.ok(!run(36 * H).some((f) => f.code === 'DELIVERED_LATE'));
+  const [first] = run(12 * H);
+  assert.equal(first!.code, 'DELIVERED_LATE');
+  assert.equal(first!.data.minutes, 48 * 60);
+});

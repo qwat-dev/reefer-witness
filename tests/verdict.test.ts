@@ -19,3 +19,7 @@ test('the verdict follows the most serious point against the claim', () => {
   assert.equal(verdictOf(analysis([finding('against', 'medium'), finding('against', 'high')])), 'weak');
   assert.equal(verdictOf(analysis([], 0)), 'clean');
 });
+
+test('cold fruit that arrives late is a delay claim, not a clean trip', () => {
+  assert.equal(verdictOf(analysis([{ ...finding('supports', 'high'), code: 'DELIVERED_LATE' }], 0)), 'late');
+});
