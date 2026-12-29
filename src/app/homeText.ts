@@ -28,6 +28,7 @@ export interface ProofTexts {
 interface HomeTexts {
   nav: { samples: string; analyze: string; login: string; mine: string; menu: string };
   hook: string;
+  voyage: { title: string; help: string; from: string; to: string; range: string; play: string; resume: string; pause: string; again: string; slider: string; day: (n: string) => string; fine: string; hot: string; after: (hours: string) => string; arrived: (hours: string) => string; open: string };
   title: string;
   lead: string;
   start: string;
@@ -71,6 +72,12 @@ interface HomeTexts {
 const en: HomeTexts = {
   nav: { samples: 'Examples', analyze: 'Analyze', login: 'Sign in', mine: 'My containers', menu: 'Main' },
   hook: 'One trip. Two records. Who had the cargo when it warmed up?',
+  voyage: {
+    title: 'Three weeks at sea, reading by reading', help: 'A sample container of cherries crosses the Pacific. The line under the ship is what its recorder measured.',
+    from: 'San Antonio, Chile', to: 'Shanghai, China', range: 'Allowed range', play: 'Set sail', resume: 'Continue', pause: 'Pause', again: 'Sail again', slider: 'Position of the ship', day: (n) => `Day ${n} at sea.`,
+    fine: 'The cargo is in range, in the carrier’s custody.', hot: 'The cargo is out of range, in the carrier’s custody.',
+    after: (h) => `Back in range, after ${h} out of it.`, arrived: (h) => `The ship arrives. The cargo spent ${h} out of range, and the records show when and with whom.`, open: 'Open the analysis of this trip',
+  },
   title: 'Technical cold chain evidence for exporters, carriers and insurers',
   lead: 'Compare the cargo recorder with the container’s log, identify temperature deviations or data gaps, and produce a technical report that can be verified.',
   start: 'Analyze a container',
@@ -159,6 +166,12 @@ const en: HomeTexts = {
 const es: HomeTexts = {
   nav: { samples: 'Ejemplos', analyze: 'Analizar', login: 'Ingresar', mine: 'Mis contenedores', menu: 'Principal' },
   hook: 'Un viaje. Dos registros. ¿Quién tenía la carga cuando se calentó?',
+  voyage: {
+    title: 'Tres semanas en el mar, lectura por lectura', help: 'Un contenedor de cerezas de ejemplo cruza el Pacífico. La línea bajo el barco es lo que midió su sensor.',
+    from: 'San Antonio, Chile', to: 'Shanghái, China', range: 'Rango permitido', play: 'Zarpar', resume: 'Continuar', pause: 'Pausar', again: 'Zarpar de nuevo', slider: 'Posición del barco', day: (n) => `Día ${n} en el mar.`,
+    fine: 'La carga está en rango, bajo custodia de la naviera.', hot: 'La carga está fuera de rango, bajo custodia de la naviera.',
+    after: (h) => `De vuelta en rango, tras ${h} fuera de él.`, arrived: (h) => `El barco llega. La carga estuvo ${h} fuera de rango, y los registros muestran cuándo y con quién.`, open: 'Abrir el análisis de este viaje',
+  },
   title: 'Evidencia técnica de cadena de frío para exportadores, navieras y aseguradoras',
   lead: 'Compara el sensor de carga con el registro del contenedor, identifica quiebres térmicos o brechas de datos, y genera un informe técnico verificable.',
   start: 'Analizar un contenedor',

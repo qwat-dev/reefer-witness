@@ -37,6 +37,7 @@ Useful files in `src/app/`:
 | `trips.ts`, `cases.ts` | The 364 sample containers: a light index, and readings generated when one is opened |
 | `finder.ts`, `alerts.ts` | The cascade, the search and the alerts, without interface |
 | `metrics.ts` | Key figures and the technical audit: defrost cycles, reception, gaps and drift |
+| `Voyage.tsx` | The ship on the front page: it crosses with the readings of a sample trip, can be paused or dragged, and stays still for people who ask for less motion |
 | `Proof.tsx` | The worked example of the front page |
 | `Account.tsx` | Sign-up, sign-in, the code sent by email, and password recovery |
 | `Shared.tsx` | Creating a link for one address, and the page that opens it with a PIN |

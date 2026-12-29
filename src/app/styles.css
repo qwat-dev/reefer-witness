@@ -455,6 +455,37 @@ a.outline, a.link { color: inherit; }
 .hero .actions { margin-top: 26px; }
 .hero .help { margin-top: 14px; }
 .formats { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 0.86rem; color: var(--muted); }
+.home .voyage { margin-top: clamp(36px, 4.5vw, 64px); }
+.scene { position: relative; margin-top: 22px; height: 330px; overflow: hidden; background: var(--panel); border-radius: 3px; }
+.scene svg { display: block; }
+.scene .far { fill: var(--rule); }
+.scene .snow { fill: var(--panel); }
+.scene .quay { fill: var(--muted); }
+.scene .crane { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linejoin: round; }
+.scene .sea { fill: var(--allowed); }
+.scene .range { fill: var(--panel); opacity: 0.6; }
+.scene .surface { fill: none; stroke: var(--container); stroke-width: 1.5; opacity: 0.45; }
+.scene .trace { fill: none; stroke: var(--cargo); stroke-width: 2; stroke-linejoin: round; }
+.scene .warm { fill: var(--excess); }
+.scene .hull { fill: var(--ink); }
+.scene .stripe { fill: none; stroke: var(--cargo); stroke-width: 2.5; }
+.scene .house { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+.scene .glass { fill: var(--container); }
+.scene .box.a { fill: var(--container); }
+.scene .box.b { fill: var(--supply); }
+.scene .box.c { fill: var(--muted); }
+.scene .box.ours { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+.scene .box.ours.hot { fill: var(--cargo); }
+.scene .reading-now { fill: var(--ink); font-size: 17px; font-weight: 660; font-variant-numeric: tabular-nums; }
+.scene .reading-now.hot { fill: var(--cargo); }
+.home .scene .port-name { position: absolute; top: 12px; left: 16px; font-size: 0.86rem; font-weight: 600; color: var(--ink); }
+.home .scene .port-name.arrival { left: auto; right: 16px; }
+.helm { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+.helm button { flex: none; min-width: 9.5em; text-align: center; }
+.helm input { flex: 1; min-width: 0; height: 32px; accent-color: var(--ink); cursor: pointer; }
+.scene .range-name { fill: var(--ink); font-size: 12.5px; }
+.home .voyage .voyage-state { max-width: none; min-height: 1.5em; margin: 10px 0 4px; }
+@media (max-width: 700px) { .home .voyage .voyage-state { min-height: 4.5em; } }
 .home .proof { margin-top: clamp(36px, 4.5vw, 64px); padding: clamp(18px, 2.2vw, 34px); background: var(--panel); border-radius: 3px; transition: background-color 0.45s; }
 .proof-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px 40px; margin-bottom: 26px; }
 .proof-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 32px clamp(32px, 4vw, 72px); margin-top: 30px; }
