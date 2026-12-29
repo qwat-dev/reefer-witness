@@ -240,14 +240,10 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
         </fieldset>}
       </div>
 
+      <div className="stage">
       <section className="chart" ref={chart} aria-label={t.strip}>
         <Identity papers={shipment.papers} cargo={cargoName(shipment.cargo, f.lang)} route={shipment.route} codes={codes} sample={sample} shared={!!shared} o={o} />
-        <div className="chart-head">
-          <span className="key cargo-key">{t.cargo}</span>
-          {input.container.length > 0 && <span className="key container-key">{t.container}</span>}
-          <span className="key allowed-key">{t.allowed}: {f.range(input.thresholds.frozen ? null : input.thresholds.setpointC - input.thresholds.toleranceC, input.thresholds.setpointC + input.thresholds.toleranceC)}</span>
-          <button type="button" className="whole" disabled={!zoom || now !== null} onClick={() => show(null, null)}>{t.wholeTrip}</button>
-        </div>
+        <div className="chart-tools">
         {feed && <div className="replay">
           <button type="button" className="solid" onClick={() => { if (playing) return pause(); show(null, null); play(); }}>
             <svg viewBox="0 0 12 12" aria-hidden="true"><path d={playing ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2 1l9 5-9 5z'} /></svg>
@@ -270,6 +266,13 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
             </>
           )}
         </div>}
+        <div className="chart-head">
+          <span className="key cargo-key">{t.cargo}</span>
+          {input.container.length > 0 && <span className="key container-key">{t.container}</span>}
+          <span className="key allowed-key">{t.allowed}: {f.range(input.thresholds.frozen ? null : input.thresholds.setpointC - input.thresholds.toleranceC, input.thresholds.setpointC + input.thresholds.toleranceC)}</span>
+          <button type="button" className="whole" disabled={!zoom || now !== null} onClick={() => show(null, null)}>{t.wholeTrip}</button>
+        </div>
+        </div>
         <Strip live={live} shipment={shipment} domain={domain} pins={now === null ? pins : []} selected={selected} onSelect={open} t={t} f={f} />
         <p className="chart-note">{sample && `${t.source[input.thresholds.frozen ? 'frozen' : 'chilled']}. `}{t.ignored(f.hours(input.thresholds.minExcursionMin))} {t.utc}.</p>
       </section>
@@ -277,7 +280,6 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
       {now !== null && feed ? (
         <LivePanel feed={feed} now={now} t={t} f={f} />
       ) : (
-        <>
       <div className="columns">
         <div className="reading">
           {shared ? null : side === 'exporter' && (against.length === 0 || verdict === 'late') ? sections.reverse() : sections}
@@ -323,6 +325,11 @@ export function ShipmentView({ shipment, sample, side, onSide, t, o, f, shared, 
           </section>
         </aside>
       </div>
+      )}
+      </div>
+
+      {(now === null || !feed) && (
+        <>
       <PapersReport papers={shipment.papers} product={shipment.cargo.product} codes={codes} problems={shipment.paperProblems} shared={!!shared} o={o} f={f} />
       {side === 'exporter' && !shared && (
         <>

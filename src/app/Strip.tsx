@@ -106,6 +106,7 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
   const excursions = live ? findExcursions(cargo, legs, th) : analysis.cargoExcursions;
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [screen, setScreen] = useState(() => window.innerHeight);
   const [cursor, setCursor] = useState<number | null>(null);
   const id = useId();
   const shown = useAnimatedDomain(domain);
@@ -117,9 +118,16 @@ export function Strip({ live, shipment, domain, pins, selected, onSelect, t, f }
     setWidth(el.clientWidth);
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    // Phones resize the window as their address bar hides; small changes are not worth a redraw.
+    const follow = () => setScreen((old) => (Math.abs(window.innerHeight - old) > 120 ? window.innerHeight : old));
+    addEventListener('resize', follow);
+    return () => removeEventListener('resize', follow);
+  }, []);
   useEffect(() => setCursor(null), [shipment]);
 
-  const height = width < 600 ? 340 : 430;
+  // Leaves room for the headline, so the whole chart fits on the first screen.
+  const height = width < 600 ? 320 : Math.round(Math.min(680, Math.max(320, screen * 0.42)));
   const plot = { w: Math.max(0, width - M.left - M.right), h: height - M.top - M.bottom };
   const [yMin, yMax] = useMemo(() => {
     // A loop, because a long file has too many readings to spread into Math.max.

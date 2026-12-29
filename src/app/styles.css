@@ -37,7 +37,7 @@ body { background: var(--ground); color: var(--ink); transition: background-colo
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 ul { list-style: none; padding: 0; }
 :focus-visible { outline: 3px solid var(--container); outline-offset: 2px; }
-.page { max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 3.4vw, 48px) 40px; }
+.page { max-width: 1840px; margin: 0 auto; padding: 0 clamp(16px, 3.4vw, 64px) 40px; }
 
 header { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-stretch: 116%; font-size: 1.06rem; }
@@ -56,7 +56,7 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .spark path { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .cases [aria-pressed='true'] .spark path { stroke: var(--cargo); }
 
-.verdict { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px 56px; padding: clamp(32px, 5vw, 60px) 0 32px; }
+.verdict { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px 56px; padding: clamp(24px, 3vw, 44px) 0 28px; }
 h1 { font-size: clamp(1.8rem, 3.7vw, 3.15rem); line-height: 1.07; font-weight: 640; font-stretch: 112%; letter-spacing: -0.022em; max-width: 21em; text-wrap: balance; }
 .verdict p { margin-top: 16px; font-size: 1.13rem; color: var(--muted); }
 .switch { border: 0; padding: 0; flex: none; }
@@ -68,7 +68,7 @@ h1 { font-size: clamp(1.8rem, 3.7vw, 3.15rem); line-height: 1.07; font-weight: 6
 .switch input:focus-visible + span { outline: 3px solid var(--container); outline-offset: 4px; }
 
 .chart { background: var(--panel); border-radius: 3px; padding: 18px clamp(10px, 1.6vw, 22px) 14px; scroll-margin-top: 12px; transition: background-color 0.45s; }
-.chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; font-size: 0.92rem; margin-bottom: 14px; }
+.chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; font-size: 0.92rem; flex: 1 1 auto; }
 .key { display: inline-flex; align-items: center; gap: 8px; }
 .key::before { content: ''; width: 18px; height: 3px; border-radius: 2px; background: var(--k); flex: none; }
 .cargo-key { --k: var(--cargo); }
@@ -79,7 +79,7 @@ h1 { font-size: clamp(1.8rem, 3.7vw, 3.15rem); line-height: 1.07; font-weight: 6
 .whole:disabled { visibility: hidden; }
 .chart-note { font-size: 0.86rem; color: var(--muted); padding: 4px 0 0 46px; }
 
-.strip { position: relative; min-height: 340px; }
+.strip { position: relative; min-height: 320px; }
 .strip svg { display: block; touch-action: pan-y; cursor: crosshair; }
 .strip text { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .allowed { fill: var(--allowed); }
@@ -156,7 +156,7 @@ footer { margin-top: 32px; font-size: 0.89rem; color: var(--muted); max-width: 7
 
 /* Replay of the trip */
 .now { stroke: var(--ink); stroke-width: 2.5; }
-.replay { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 16px; min-height: 42px; }
+.replay { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; min-height: 42px; }
 .solid, .outline { min-height: 42px; padding: 8px 18px; border-radius: 3px; font-weight: 620; border: 1px solid var(--ink); }
 .solid { display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: var(--on-ink); }
 .solid svg { width: 12px; fill: currentColor; }
@@ -285,12 +285,54 @@ pre { overflow-x: auto; padding: 12px 14px; background: var(--panel); border-rad
   .identity dl { display: grid; grid-template-columns: 1fr 1fr; }
 }
 
+/* Legend and replay controls share a row when they fit */
+.chart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-bottom: 16px; }
+.chart-tools:has(.replay input) .replay { flex: 1 1 100%; }
+
+/* Tablets and small laptops */
+@media (min-width: 641px) and (max-width: 1240px) {
+  .cases button { gap: 12px; padding-inline: 12px; font-size: 0.93rem; }
+  .spark { width: 48px; }
+}
+@media (min-width: 641px) and (max-width: 1000px) {
+  .cases { grid-template-columns: repeat(6, 1fr); }
+  .cases button { grid-column: span 2; }
+  .cases button:nth-child(3) { border-left: 1px solid var(--rule); border-top: 0; }
+  .cases button:nth-child(4) { border-left: 0; }
+  .cases button:nth-child(n + 4) { grid-column: span 3; }
+  .cases .own-tab { grid-column: span 3; border-left: 1px solid var(--rule); }
+  .verdict { flex-direction: row; align-items: flex-end; }
+  .switch span { min-width: 104px; padding-inline: 14px; }
+  .reading + aside, .live { gap: 40px; }
+}
+
+/* Wide screens: the chart stays in sight next to the arguments that point to it */
+@media (min-width: 1500px) {
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(440px, 28vw, 560px); gap: 0 clamp(32px, 2.6vw, 52px); align-items: start; }
+  .stage > .chart { position: sticky; top: 12px; }
+  .stage > .columns, .stage > .live { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 0; }
+  .finding:first-child { padding-top: 14px; }
+  .verdict { padding: 30px 0 24px; }
+}
+/* A sticky chart taller than the screen would hide its own end */
+@media (min-width: 1500px) and (max-height: 760px) {
+  .stage > .chart { position: static; }
+}
+@media (min-width: 2200px) {
+  :root { font-size: 18px; }
+  .page { max-width: 2280px; }
+}
+@media (max-width: 380px) {
+  .switch span { min-width: 0; padding-inline: 10px; }
+  .solid, .outline { padding-inline: 14px; }
+}
+
 /* The notice, the amount and the shared link */
 .claim { scroll-margin-top: 12px; }
 .claim .kinds { border: 0; padding: 0; margin-top: 18px; display: flex; flex-wrap: wrap; gap: 4px 26px; }
 .claim .kinds legend { padding: 0; font-weight: 560; font-size: 0.92rem; }
 .field textarea { width: 100%; padding: 8px 11px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--muted); border-radius: 3px; resize: vertical; }
-.letter { padding: clamp(18px, 3vw, 36px); background: var(--panel); border: 1px solid var(--rule); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 640px; overflow-y: auto; }
+.letter { padding: clamp(18px, 3vw, 36px); background: var(--panel); border: 1px solid var(--rule); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 640px; max-width: 900px; overflow-y: auto; }
 .amount-total { font-size: clamp(1.7rem, 3.4vw, 2.5rem); line-height: 1.15; font-weight: 660; font-stretch: 110%; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .to-notice { display: inline-flex; align-items: center; margin-top: 14px; color: inherit; text-decoration: none; }
 .share { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--rule); }
@@ -304,3 +346,14 @@ pre { overflow-x: auto; padding: 12px 14px; background: var(--panel); border-rad
   .print-notice .letter { position: absolute; inset: 0 0 auto; max-height: none; overflow: visible; padding: 0; border: 0; background: #fff; }
 }
 footer a { color: inherit; }
+@media (max-width: 1000px) {
+  .whole:disabled { display: none; }
+}
+@media (max-width: 640px) {
+  .spark { display: none; }
+  .cases button { min-height: 48px; justify-content: center; }
+  .verdict { gap: 22px; padding: 22px 0; }
+  .identity { gap: 12px 14px; }
+  .identity a { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
+  .container-number { font-size: 1.18rem; }
+}
