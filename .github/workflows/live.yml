@@ -1,0 +1,28 @@
+# Confirms every six days that the live app and its database answer. A failure sends an email to the owner.
+# It also counts as use: Amplify's free plan pauses a backend after seven days without any.
+name: live
+on:
+  workflow_dispatch:
+  schedule:
+    # Days 1, 7, 13, 19, 25 and 31, at 13:17 UTC.
+    - cron: '17 13 */6 * *'
+permissions: {}
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Both are public: the browser of every visitor receives them.
+      BACKEND_URL: ${{ vars.LIVE_BACKEND_URL }}
+      PUBLISHABLE_KEY: ${{ vars.LIVE_PUBLISHABLE_KEY }}
+    steps:
+      - name: The front page answers
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 10 --max-time 30 -o /dev/null https://reeferwitness.amplify.app/
+      - name: The database answers
+        # Opens a shared link that does not exist, as a visitor would. The right answer is an empty list.
+        run: |
+          answer=$(curl -fsS --retry 5 --retry-all-errors --retry-delay 10 --max-time 30 \
+            "$BACKEND_URL/rest/rpc/shared_case" \
+            -H "apikey: $PUBLISHABLE_KEY" -H 'content-type: application/json' \
+            --data '{"share_token":"00000000-0000-4000-8000-000000000000"}')
+          test "$answer" = '[]'
