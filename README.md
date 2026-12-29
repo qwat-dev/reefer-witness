@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg" />
+  <img src="brand/logo-light.svg" alt="" width="120" />
+</picture>
+
 # Reefer Witness
 
 Cross-examines the temperature logs of a refrigerated container before the carrier does.

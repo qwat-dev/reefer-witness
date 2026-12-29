@@ -147,7 +147,10 @@ export function App() {
     <div className="page">
       <header>
         <span className="brand">
-          <svg viewBox="0 0 32 20" aria-hidden="true"><path d="M2 16h9l5-13 5 13h9" /></svg>
+          <svg viewBox="4 3 56 59" aria-hidden="true">
+            <path d="M18 19H8V58H56V19H46" />
+            <path className="rise" d="M15.5 45H22L32 7L42 45H48.5" />
+          </svg>
           Reefer Witness
         </span>
         <div className="langs" role="group" aria-label={t.language}>
