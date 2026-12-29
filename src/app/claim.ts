@@ -2,12 +2,12 @@
 import type { Analysis, CaseInput } from '../engine/index.ts';
 
 /** Article 992, in units of account (the IMF's special drawing right, SDR). */
-export const UNITS_PER_PACKAGE = 835;
-export const UNITS_PER_KG = 2.5;
+const UNITS_PER_PACKAGE = 835;
+const UNITS_PER_KG = 2.5;
 /** The IMF's own table with the last five working days. Its "Currency units per SDR" part has the figure to copy. */
 export const SDR_URL = 'https://www.imf.org/external/np/fin/data/rms_five.aspx';
 /** Article 993: times the freight of the delayed goods. */
-export const DELAY_FREIGHTS = 2.5;
+const DELAY_FREIGHTS = 2.5;
 
 /** Reads an amount as written in Chile or abroad: "25.000", "25,000", "1.234,56". Null when it is not one. */
 export function parseAmount(text: string): number | null {
@@ -19,7 +19,7 @@ export function parseAmount(text: string): number | null {
   return Number(whole.replace(',', '.'));
 }
 
-export interface Loss {
+interface Loss {
   /** What the cargo would have sold for. */
   expected: number;
   /** What it actually sold for. */
@@ -44,7 +44,7 @@ export function damageLimit({ packages, grossKg, unitValue }: { packages: number
 /** Article 993: 2.5 times the freight of the delayed goods, never above the freight of the whole contract. */
 export const delayLimit = (freight: number, contractFreight: number): Limit => ({ amount: Math.min(DELAY_FREIGHTS * freight, contractFreight), basis: 'freight' });
 
-export interface PulpCheck {
+interface PulpCheck {
   /** The recorder's most extreme reading: the highest, or the lowest when the cargo got too cold. */
   peakC: number;
   /** What the recorder showed at delivery, if it was still recording. */

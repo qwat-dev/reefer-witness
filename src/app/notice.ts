@@ -14,7 +14,7 @@ export interface NoticeForm {
   nature: string;
 }
 
-export interface CarrierExcursion {
+interface CarrierExcursion {
   start: number;
   end: number;
   peakC: number;
@@ -40,7 +40,7 @@ export function carrierExcursions({ input, analysis }: DemoCase): CarrierExcursi
 }
 
 const DELAYS = ['DEPARTED_LATE', 'TRANSIT_EXCEEDED', 'DELIVERED_LATE'] as const;
-export const delaysOf = ({ analysis }: DemoCase) => analysis.findings.filter((x) => (DELAYS as readonly string[]).includes(x.code));
+const delaysOf = ({ analysis }: DemoCase) => analysis.findings.filter((x) => (DELAYS as readonly string[]).includes(x.code));
 
 export function suggestedKinds(shipment: DemoCase): { damage: boolean; delay: boolean } {
   const delay = shipment.analysis.findings.some((x) => x.code === 'DELIVERED_LATE' || x.code === 'TRANSIT_EXCEEDED');

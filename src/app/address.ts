@@ -12,7 +12,7 @@ const PAGES: Record<string, string> = { '/': HOME, '/analyze': OWN, '/login': LO
 /** A page, or the id of a container. */
 export type PageId = string;
 
-export interface Place {
+interface Place {
   page: PageId;
   lang: string | null;
   side: string | null;

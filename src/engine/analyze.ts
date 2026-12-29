@@ -87,7 +87,7 @@ export function findExcursions(readings: Reading[], legs: CustodyLeg[], th: Thre
   return found.sort((a, b) => a.start - b.start);
 }
 
-export function findGaps(readings: Reading[], maxGapMin: number): Gap[] {
+function findGaps(readings: Reading[], maxGapMin: number): Gap[] {
   const gaps: Gap[] = [];
   for (let i = 1; i < readings.length; i++) {
     const start = readings[i - 1]!.t;

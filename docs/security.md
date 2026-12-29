@@ -60,7 +60,7 @@ GitHub Actions checks types, tests, the build and the signatures of the packages
 
 - **Email addresses are not verified.** Someone can sign up with an address that is not theirs, and the sign-up form reveals whether an address already has an account. Turn on `requireEmailVerification` before handling real claims.
 - **The session lives in the browser's local storage,** because the backend is on another domain. The content security policy reduces the risk of a script stealing it.
-- **`npm audit` reports GHSA-q747-mqgr-4gh7** in `better-auth`, a dependency of the Amplify SDK. It concerns sign-in by phone number, which this app does not use. No fixed version was available on 29 December 2026.
+- **`npm audit` reports GHSA-q747-mqgr-4gh7** in `better-auth`, a dependency of the Amplify SDK. It concerns sign-in by phone number, which this app does not use. Version 1.7.16 fixes it, but the SDK pins 1.7.7: on 29 December 2026 there was no SDK release with the fix.
 - **There is no `frame-ancestors` header,** because Amplify static hosting cannot set one. The app refuses to open in a frame by itself.
 - A shared link works for anyone who has it. Disable it if it reaches the wrong person.
 - The app does not verify that a reading is true, or that a document is authentic.

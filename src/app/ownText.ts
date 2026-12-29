@@ -8,7 +8,6 @@ import { tripTexts } from './text.ts';
 import type { Lang, Texts } from './text.ts';
 
 export interface OwnTexts {
-  tab: string;
   title: string;
   intro: string;
   sample: string;
@@ -124,7 +123,6 @@ const enCsv = (file: string, { problem, line, value }: CsvError) =>
       REPEATED_TIME: `two different temperatures share the time “${value}”.` }[problem]}`;
 
 const en: OwnTexts = {
-  tab: 'Analyze your own container',
   title: 'Analyze the records of a container',
   intro: 'Add the recorder’s file and the dates of the trip. The analysis runs in this browser, and nothing is uploaded unless you save the case.',
   sample: 'Fill in with a sample',
@@ -281,7 +279,6 @@ const esCsv = (file: string, { problem, line, value }: CsvError) =>
       REPEATED_TIME: `dos temperaturas distintas comparten la hora «${value}».` }[problem]}`;
 
 const es: OwnTexts = {
-  tab: 'Analiza tu propio contenedor',
   title: 'Analiza los registros de un contenedor',
   intro: 'Agrega el archivo del sensor y las fechas del viaje. El análisis se hace en este navegador y nada se sube, a menos que guardes el caso.',
   sample: 'Llenar con un ejemplo',

@@ -16,8 +16,7 @@ const HANDOVER = 24;
 const SAIL = 60;
 const ARRIVAL_PORT = 36;
 
-export const CLEAN_PER_PRODUCT = 10;
-export const ALERTS_PER_PRODUCT = 3;
+const CLEAN_PER_PRODUCT = 10;
 
 type Range = readonly [from: number, to: number];
 interface Bump { at: Range; height: number }
@@ -185,7 +184,7 @@ const SEASON: Partial<Record<ProductId, string>> = {
 const VESSELS = ['Austral Horizon', 'Pacific Lantern', 'Andes Meridian', 'Southern Compass', 'Loa Current', 'Quillay Dawn'];
 
 /** ISO 6346: the check digit for four letters and six digits. */
-export function withCheckDigit(first10: string): string {
+function withCheckDigit(first10: string): string {
   const value = (ch: string) => {
     if (ch <= '9') return Number(ch);
     const n = ch.charCodeAt(0) - 55;

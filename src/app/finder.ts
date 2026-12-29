@@ -26,7 +26,7 @@ export interface Cascade {
 }
 export const NO_CASCADE: Cascade = { group: '', product: '', to: '' };
 
-export const groupOf = (item: FleetItem): Cascade['group'] => productOf(item.cargo.product)?.group ?? OTHER;
+const groupOf = (item: FleetItem): Cascade['group'] => productOf(item.cargo.product)?.group ?? OTHER;
 
 const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Container numbers get typed with spaces and dashes. */

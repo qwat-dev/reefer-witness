@@ -2,7 +2,7 @@
 import type { Limit } from './claim.ts';
 import type { Lang } from './text.ts';
 
-export interface ClaimTexts {
+interface ClaimTexts {
   notice: string;
   noticeHelp: string;
   noticeLink: string;

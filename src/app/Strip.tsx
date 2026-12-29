@@ -55,7 +55,7 @@ export function nearest(readings: Reading[], t: number): Reading | undefined {
   return before && after && t - before.t < after.t - t ? before : after;
 }
 
-export function linePath(readings: Reading[], x: (t: number) => number, y: (c: number) => number, maxGapMs: number): string {
+function linePath(readings: Reading[], x: (t: number) => number, y: (c: number) => number, maxGapMs: number): string {
   let d = '';
   readings.forEach((r, i) => {
     const before = readings[i - 1];
@@ -66,7 +66,7 @@ export function linePath(readings: Reading[], x: (t: number) => number, y: (c: n
 }
 
 /** Moves markers apart so that each one can be read and touched. */
-export function spread(wanted: number[], gap: number, min: number, max: number): number[] {
+function spread(wanted: number[], gap: number, min: number, max: number): number[] {
   const order = wanted.map((_, i) => i).sort((a, b) => wanted[a]! - wanted[b]!);
   const placed = wanted.map((w) => Math.min(Math.max(w, min), max));
   order.forEach((i, n) => {

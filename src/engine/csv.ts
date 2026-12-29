@@ -1,6 +1,6 @@
 import type { Reading } from './types.ts';
 
-export interface CsvOptions {
+interface CsvOptions {
   timeColumn: string;
   tempColumn: string;
   unit: 'C' | 'F';
@@ -13,7 +13,7 @@ export interface CsvOptions {
 export type DateOrder = 'dmy' | 'mdy';
 
 /** Lets the interface explain the problem in any language. */
-export type CsvProblem = 'EMPTY' | 'COLUMN_MISSING' | 'NOT_A_TEMPERATURE' | 'NOT_A_TIME' | 'AMBIGUOUS_DATE' | 'REPEATED_TIME';
+type CsvProblem = 'EMPTY' | 'COLUMN_MISSING' | 'NOT_A_TEMPERATURE' | 'NOT_A_TIME' | 'AMBIGUOUS_DATE' | 'REPEATED_TIME';
 
 export class CsvError extends Error {
   readonly problem: CsvProblem;

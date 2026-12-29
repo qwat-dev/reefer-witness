@@ -7,7 +7,7 @@ export interface User {
   id: string;
   email: string;
 }
-export interface SavedCase {
+interface SavedCase {
   id: string;
   name: string;
   sealed_at: string;
